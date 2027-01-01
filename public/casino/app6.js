@@ -13,7 +13,7 @@ function loader(name, color, paint, tag) {
   const el = $('intro'), art = document.createElement('canvas'); art.width = art.height = 240; paint(art.getContext('2d'));
   clearTimeout(introTimer); el.hidden = true; el.className = ''; el.style.setProperty('--c', color);
   $('icon').replaceChildren(art); $('name').textContent = name; $('tag').textContent = tag; void el.offsetWidth; el.hidden = false;
-  introTimer = setTimeout(() => { el.hidden = true; }, 2200);
+  introTimer = setTimeout(() => { el.hidden = true; }, 15000);
 }
 // Logos originaux MadBetMG : un écusson par jeu.
 const OTHERLOGO = { Grattage:['#f2b63d','✦'], Roulette:['#e0455f','◉'], 'Dés':['#3fc486','⚄'] };
@@ -37,8 +37,7 @@ const choose = window.chooseMode;
 $('chooser').innerHTML = '<span class="brand">MadBetMG</span><h3 id="gname"></h3><p>Choisissez votre mode de jeu</p><button data-m="real" class="pick real"><i>♛</i><b>Réel</b><small>Votre portefeuille en MGA</small></button><button data-m="demo" class="pick demo"><i>▶</i><b>Démo</b><small>Argent fictif, sans risque</small></button><button data-m="" class="ghost">Annuler</button>';
 window.chooseMode = (name, open) => choose(name, () => {
   const o = OTHER[name];
-  if (o) { loader(name, o[0], c => logo(c, name, 240, false), 'Préparation de la table'); setTimeout(open, 2200); }
-  else open();
+  open();
 });
 // Paramètres et guide de chaque jeu.
 const HOW = { aviad:'Deux mises indépendantes : sécurisez l’une, visez haut avec l’autre.', jetav:'Turbo règle le retrait automatique en un appui.',

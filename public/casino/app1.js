@@ -105,7 +105,8 @@ async function poll() {
     state = s; offset = Date.parse(s.server_now) - Date.now();
     if ($('msg').textContent === 'Connexion…') say('');
     render();
-  } catch (e) { say(e.message); }
+    $('intro').hidden = true;
+  } catch (e) { say(e.message); $('intro').hidden = true; }
   clearTimeout(timer); timer = setTimeout(poll, 1000);
 }
 const live = () => Math.max(1, Math.floor(Math.exp(state.rate * (Date.now() + offset - Date.parse(state.starts_at)) / 1000) * 100) / 100);
@@ -324,7 +325,7 @@ function intro(id) {
   clearTimeout(introTimer);
   el.hidden = true; el.className = anim; void el.offsetWidth;
   $('name').textContent = name; const art = document.createElement('canvas'); art.width = art.height = 140; sprite(art.getContext('2d'), id, 70, 70, 2); $('icon').replaceChildren(art); $('tag').textContent = tag;
-  el.hidden = false; introTimer = setTimeout(() => { el.hidden = true; }, 2800);
+  el.hidden = false; introTimer = setTimeout(() => { el.hidden = true; }, 15000);
 }
 $('intro').onclick = () => { $('intro').hidden = true; };
 function select(id) {
