@@ -26,10 +26,21 @@ async function thread(){
 css.textContent+=`.mail{display:flex;gap:10px;align-items:center;text-align:left}.mail>span{flex:1;min-width:0}.mail small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.mail.new{border-color:#f4c768;background:#2a2440}.mail em{display:block;font-style:normal;background:#e11d48;border-radius:9px;text-align:center}.av2{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800}.ct{flex:1;display:flex;gap:8px;justify-content:center;align-items:center;padding:12px;border-radius:14px;border:1px solid #2a3354;color:#fff;text-decoration:none}.brand-i{width:22px;height:22px;-webkit-mask:var(--u) center/contain no-repeat;mask:var(--u) center/contain no-repeat}`;
 async function promos(){const p=await rpc('mb_promo_get');
  popup('<h2>🎁 Promotions</h2>'+(p.bonus?card(`<b>Bonus de bienvenue : ${ar(p.bonus)}</b><p>Premier dépôt validé de plus de ${ar(p.min)}. Une seule fois par compte, ajouté automatiquement au solde.</p><b class="g">${p.got?'✔ Reçu : '+ar(p.got):p.first?'○ En attente de votre premier dépôt':'Réservé au premier dépôt'}</b>`)+(!p.got&&p.first?'<button class="gold" data-a="cash:deposit">Faire un dépôt</button>':''):empty('Aucune promotion active pour le moment.'))+(isAdmin?card(`<small>Dépôt minimum (Ar)</small><input id="pmin" type="number" value="${p.min}"><small>Bonus (Ar), 0 = désactivé</small><input id="pbon" type="number" value="${p.bonus}">${P('promoset','Enregistrer',1)}`):''))}
+// Trois combinés sans aucun match en commun, avec des types de paris variés.
+function buildCombos(open){const used=new Set(),out=[];
+ for(const [name,size,aim] of [['🛡️ Prudent',3,1.45],['⚖️ Équilibré',3,2.1],['🚀 Audacieux',4,2.6]]){
+  const legs=[],types=new Map();
+  while(legs.length<size){let best=null;
+   for(const m of open){if(used.has(m.id))continue;
+    for(const k of ['1','X','2','+2.5','-2.5','BTTS oui','BTTS non']){const o=+m.odds[k];if(!(o>=1.2))continue;
+     const score=Math.abs(Math.log(o/aim))+(types.get(k)||0)*.35;if(!best||score<best.score)best={m,k,o,score}}}
+   if(!best)break;legs.push(best);used.add(best.m.id);types.set(best.k,(types.get(best.k)||0)+1)}
+  if(legs.length===size)out.push({name,legs,t:legs.reduce((t,x)=>t*x.o,1)})}
+ return out}
 async function combine(){const d=await rpc('mb_sport_list',{p_kind:'foot'});
- const c=d.open.flatMap(m=>{const k=['1','X','2','+2.5','-2.5'].filter(k=>m.odds[k]>=1.2).sort((a,b)=>m.odds[a]-m.odds[b])[0];return k?[{m,k,o:+m.odds[k]}]:[]}).sort((a,b)=>a.o-b.o);
- ready=[3,5,10].map(goal=>{const legs=[];let t=1;for(const x of c){if(t>=goal*.9||legs.length>=12)break;if(t*x.o<=goal*1.25){legs.push(x);t*=x.o}}return{legs,t,goal}}).filter(r=>r.t>=r.goal*.9);
- popup('<h2>🧩 Combiné prêt</h2><small>Plus la cote est haute, moins le combiné a de chances de passer.</small>'+(ready.map((r,i)=>card(`<b class="g">Cote ${r.t.toFixed(2)}</b>${r.legs.map(x=>`<div class="line"><small>${E(x.m.home)} – ${E(x.m.away)} · ${x.k} @${x.o.toFixed(2)}</small></div>`).join('')}${P('use:'+i,'Choisir',1)}`)).join('')||empty('Pas assez de matchs ouverts pour le moment.')))}
+ 
+ ready=buildCombos(d.open);
+ popup('<h2>🧩 Combiné prêt</h2><small>Plus la cote est haute, moins le combiné a de chances de passer.</small>'+(ready.map((r,i)=>card(`<div class="row"><b>${r.name}</b><b class="g">Cote ${r.t.toFixed(2)}</b></div>${r.legs.map(x=>`<div class="line"><small>${E(x.m.home)} – ${E(x.m.away)} · ${x.k} @${x.o.toFixed(2)}</small></div>`).join('')}${P('use:'+i,'Choisir',1)}`)).join('')||empty('Pas assez de matchs ouverts pour le moment.')))}
 const coupon=()=>popup('<h2>🎫 Code coupon</h2><input id="code" maxlength="8" placeholder="MB7K2Q" autocapitalize="characters" aria-label="Code">'+P('load','Charger le coupon',1)+'<small>Pour partager : ajoutez des matchs à votre coupon puis « Créer un code ».</small>');
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-p]');if(!el)return;const [k,v]=el.dataset.p.split(':');
  if(!session){tab='auth';signup=false;return render()}el.disabled=true;

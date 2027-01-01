@@ -97,8 +97,21 @@ function wizard(){const dep=C.kind==='deposit',n=dep?4:2,[min,max]=LIM[C.kind],m
 // Réduit la photo avant l’envoi (JPEG, 1100 px maximum).
 async function shrink(f){const img=await createImageBitmap(f),k=Math.min(1,1100/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);let q=.75,d=c.toDataURL('image/jpeg',q);while(d.length>650000&&q>.3)d=c.toDataURL('image/jpeg',q-=.15);return d}
 function chooseOp(v){if(!OPS[v].pre.includes(myNumber().slice(0,2))){$('#err').textContent=`${C.kind==='deposit'?'Dépôt':'Retrait'} ${PAY[v]} impossible : votre compte utilise le 0${myNumber()}. Choisissez l’opérateur de ce numéro.`;return}C.op=v;C.step=2;wizard()}
+// SMS de demande (dépôt ou retrait) adressé au numéro de réception de l’opérateur choisi.
+const smsText=t=>['Plateforme MadBet MG',`Demande de ${t.kind==='deposit'?'depot':'retrait'}`,`Titulaire : ${t.name}`,`ID du compte : ${t.id}`,
+ `${t.kind==='deposit'?'Numero du compte':'Numero de retrait'} : ${t.phone}`,`Operateur : ${PAY[t.method]}`,`Montant : ${t.amount} Ar`,`Reference : ${t.reference}`,
+ `Date : ${new Date(t.date).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}`,'Merci pour votre confiance et votre fidelite.']
+ .join('\n').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const smsLink=(to,body)=>`sms:${String(to).replace(/[^\d+]/g,'')}${/iPad|iPhone|iPod/.test(navigator.userAgent)?'&':'?'}body=${encodeURIComponent(body)}`;
 const sendCash=async()=>{ok(await sb.rpc('mb_cash_request',{p_kind:C.kind,p_method:C.op,p_amount:C.amount,p_reference:C.kind==='deposit'?C.ref:null,p_proof:C.kind==='deposit'?C.proof:null}));
- dlg.innerHTML=`<div class="ok">✓</div><div class="center"><h2>Demande envoyée</h2><p>${C.kind==='deposit'?'Votre solde sera crédité après vérification de la preuve.':'Vous recevrez '+ar(C.amount)+' après validation.'}</p></div><button class="gold" data-a="done">Terminer</button>`};
+ // La demande est enregistrée : une lecture en échec ne doit plus faire croire le contraire.
+ const t=(await sb.from('cash_transactions').select('reference,created_at').eq('user_id',session.user.id).eq('kind',C.kind).order('created_at',{ascending:false}).limit(1)).data?.[0]||{};
+ const id=(await sb.rpc('mb_my_id')).data,m=C.list.find(x=>x.method===C.op);
+ const body=smsText({kind:C.kind,method:C.op,amount:C.amount,id:id||'-',name:session.user.user_metadata?.full_name||'-',phone:'0'+myNumber(),reference:t.reference||C.ref||'-',date:t.created_at||Date.now()});
+ C.mustSms=true;
+ dlg.innerHTML=`<div class="ok">✓</div><div class="center"><h2>Demande enregistrée</h2><p>Dernière étape obligatoire : envoyez ce SMS au <b>${E(m.number)}</b> (${PAY[C.op]}).</p></div><div class="card" style="white-space:pre-line;font-size:13px;text-align:left">${E(body)}</div><a id="sms" class="call" href="${E(smsLink(m.number,body))}">📩 Envoyer le SMS</a><button id="fin" class="gold" data-a="done" disabled>Terminer</button>`;
+ $('#sms').onclick=()=>{C.mustSms=false;$('#fin').disabled=false}};
+dlg.addEventListener('cancel',e=>{if(C.mustSms)e.preventDefault()});
 async function next(){if(C.step===2){const a=Number($('#am').value),[min,max]=LIM[C.kind];if(!Number.isInteger(a)||a<min||a>max)throw Error(`Montant : de ${ar(min)} à ${ar(max)}.`);C.amount=a;if(C.kind==='withdrawal')return sendCash()}C.step++;wizard()}
 async function confirmCash(){C.ref=$('#cr').value.trim();if(!/^[A-Za-z0-9._-]{6,40}$/.test(C.ref))throw Error('Référence : 6 à 40 lettres ou chiffres, sans espace. Montant non envoyé.');if(!C.proof)throw Error('Montant non envoyé : ajoutez la photo de la preuve.');await sendCash()}
 // Notifications de demandes : compte administrateur uniquement (la base le vérifie).
