@@ -27,7 +27,7 @@ async function login(req, json) {
     if (!service) return json(503, { error: 'Connexion indisponible pour le moment.' });
     const post = (p, k, body) => fetch(SB + p, { method: 'POST', headers: { apikey: k, Authorization: 'Bearer ' + k, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(9000) });
     const email = await (await post('/rest/v1/rpc/mb_phone_email', service, { p_phone: key })).json();
-    const r = typeof email === 'string' && await post('/auth/v1/token?grant_type=password', 'sb_publishable_-oanHZnx3xxKbzNLFEBHkA_5yfBDZya', { email, password });
+    const r = typeof email === 'string' && await post('/auth/v1/token?grant_type=password', 'sb_publishable_MYXR0wBHSJvp9a9vLXZ6LA_izdFuMIP', { email, password });
     if (!r || !r.ok) return json(401, { error: 'Numéro ou mot de passe incorrect.' });
     const s = await r.json(); tries.delete(key);
     json(200, { access_token: s.access_token, refresh_token: s.refresh_token });
@@ -82,7 +82,7 @@ http.createServer(async (req, res) => {
 }).listen(process.env.PORT || 3000);
 
 // Synchronise les matchs réels (cotes avant match et scores) vers Supabase.
-const SB = 'https://ymgosggeiwtslfsvcmbc.supabase.co', SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const SB = 'https://oxjmimvtnqzwzzgxfgbu.supabase.co', SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY;
 async function syncFoot() {
   const day = n => new Date(Date.now() + n * 864e5 + 3 * 36e5).toISOString().slice(0, 10), tz = '&timezone=Indian/Antananarivo';
   const fixtures = [...await foot(`fixtures?date=${day(-1)}${tz}`, 3600), ...await foot(`fixtures?date=${day(0)}${tz}`, 3600)];
