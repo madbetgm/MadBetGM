@@ -17,6 +17,7 @@ async function foot(q, seconds) {
     const r = await fetch('https://v3.football.api-sports.io/' + q, { headers: { 'x-apisports-key': process.env.API_FOOTBALL_KEY }, signal: AbortSignal.timeout(9000) });
     const j = await r.json(), errors = Object.values(j.errors || {});
     if (!r.ok || errors.length) { console.error('[foot]', errors.join(' ') || r.status); status.error = errors.join(' ') || String(r.status); if (/suspend|limit|token|subscription/i.test(status.error)) quota.pause = Date.now() + 36e5; throw new Error('Scores indisponibles pour le moment.'); }
+    status.error = null;
     return j.response;
   })();
   const entry = { until: Date.now() + seconds * 1000, data };
@@ -100,7 +101,7 @@ async function pendingMatches() {
     { headers: { apikey: k, Authorization: 'Bearer ' + k }, signal: AbortSignal.timeout(9000) });
   return r.ok ? r.json() : [];
 }
-const oddsApi = require('./odds.js')({ env: { ODDS_CACHE: path.join(require('node:os').tmpdir(), 'madbet-odds.json'), ...process.env }, status, pending: pendingMatches });
+const oddsApi = require('./odds.js')({ status, pending: pendingMatches });
 const localDay = d => new Date(new Date(d).getTime() + 3 * 36e5).toISOString().slice(0, 10);
 async function oddsRoutes(p, json) {
   if (p.startsWith('/api/standings/')) return json(200, []);
@@ -108,8 +109,17 @@ async function oddsRoutes(p, json) {
   if (!list.length && status.error) return json(503, { error: 'Scores indisponibles pour le moment.' });
   if (p === '/api/live') return json(200, list.filter(f => f.fixture.status.short === 'LIVE'));
   if (p === '/api/today') return json(200, list.filter(f => localDay(f.fixture.date) === localDay(Date.now())));
-  if (p === '/api/upcoming') return json(200, list.filter(f => f.fixture.status.short === 'NS').slice(0, 150));
+  if (p === '/api/upcoming') return json(200, list.filter(f => f.fixture.status.short === 'NS').slice(0, 30));
   return json(200, list.find(f => f.fixture.id === Number(id?.[1])) || null);
+}
+const streams = require('./streams.js')(), version = require('./version.js');
+// État public des scores : aucun détail technique n'est envoyé aux joueurs.
+function etat() {
+  if (!process.env.ODDS_API_KEY && !process.env.API_FOOTBALL_KEY) return { state: 'attente' };
+  const limit = Number(process.env.API_DAILY_LIMIT) || 95;
+  const empty = oddsApi.enabled ? status.remaining < 2 || /erreur (401|429)/.test(status.error || '')
+    : quota.pause > Date.now() || (quota.day === new Date().toISOString().slice(0, 10) && quota.used >= limit);
+  return { state: empty ? 'quota' : status.error ? 'attente' : 'ok' };
 }
 const every = Math.max(30, Number(process.env.LIVE_INTERVAL) || 900);
 http.createServer(async (req, res) => {
@@ -124,7 +134,9 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/api/livebets') return json(200, await live.list());
     if (url.pathname === '/api/livebet' && req.method === 'POST') return live.bet(req, json);
     if (url.pathname === '/api/tour') return tour(req, url, json);
-    if (url.pathname === '/api/streams') return json(200, JSON.parse(process.env.LIVE_STREAMS || '[]'));
+    if (url.pathname === '/api/streams') return json(200, await streams());
+    if (url.pathname === '/api/version') return json(200, version);
+    if (url.pathname === '/api/etat') return json(200, etat());
     if (oddsApi.enabled && /^\/api\/(live|today|upcoming|match\/\d+|standings\/\d+\/\d+)$/.test(url.pathname)) return await oddsRoutes(url.pathname, json);
     if (url.pathname === '/api/live') return json(200, await foot('fixtures?live=all', every));
     if (url.pathname === '/api/today') return json(200, await foot('fixtures?date=' + new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10) + '&timezone=Indian/Antananarivo', 3600));

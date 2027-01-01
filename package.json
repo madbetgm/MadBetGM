@@ -1,1 +1,1 @@
-{ "name": "madbetmg", "private": true, "engines": { "node": ">=22" }, "scripts": { "start": "node server.js" } }
+{ "name": "madbetmg", "private": true, "engines": { "node": ">=22" }, "scripts": { "start": "node server.js", "build": "node version.js --write", "postinstall": "node version.js --write" } }

@@ -1,23 +1,15 @@
 // The Odds API (v4) : matchs, cotes et scores. La clé reste sur le serveur.
 const NAMES = { soccer_epl: 'Premier League', soccer_spain_la_liga: 'La Liga', soccer_italy_serie_a: 'Serie A',
-  soccer_france_ligue_one: 'Ligue 1', soccer_germany_bundesliga: 'Bundesliga', soccer_uefa_champs_league: 'Champions League',
-  soccer_uefa_europa_league: 'Europa League', soccer_netherlands_eredivisie: 'Eredivisie', soccer_portugal_primeira_liga: 'Liga Portugal' };
+  soccer_france_ligue_one: 'Ligue 1', soccer_germany_bundesliga: 'Bundesliga' };
 const HOUR = 36e5, num = v => v !== undefined && v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null;
 // Identifiant texte de l'API -> entier stable (52 bits) pour la colonne « ext » de la base.
 const toId = id => parseInt(String(id).slice(0, 13), 16);
 // pending() : [{ league, starts }] matchs déjà enregistrés et pas encore terminés.
 module.exports = ({ env = process.env, status = {}, fetcher = fetch, now = () => Date.now(), pending = async () => [] } = {}) => {
-  const fs = require('node:fs'), file = env.ODDS_CACHE, key = env.ODDS_API_KEY, cache = new Map(), matches = new Map(), spent = { day: '', used: 0, pause: 0 };
+  const key = env.ODDS_API_KEY, cache = new Map(), matches = new Map(), spent = { day: '', used: 0, pause: 0 };
   const leagues = (env.ODDS_LEAGUES || Object.keys(NAMES).join(',')).split(',').map(s => s.trim()).filter(s => /^soccer_[a-z0-9_]+$/.test(s));
   const limit = () => Number(env.ODDS_DAILY_LIMIT) || 16, ttl = (name, d) => (Number(env[name]) || d) * 1000;
   // Réponse en cache ; en cas d'erreur ou de quota épuisé, on garde les dernières données reçues.
-  // Le cache survit aux redémarrages : un redémarrage ne repaie pas les mêmes cotes.
-  if (file) try {
-    const d = JSON.parse(fs.readFileSync(file, 'utf8'));
-    Object.assign(spent, d.spent);
-    for (const [id, e] of d.cache) cache.set(id, { until: e.until, value: e.value, data: e.value });
-  } catch {}
-  const save = () => { if (file) try { fs.writeFileSync(file, JSON.stringify({ spent, cache: [...cache].map(([id, e]) => [id, { until: e.until, value: e.value }]) })); } catch {} };
   async function call(path, params, cost, life) {
     const id = path + JSON.stringify(params), hit = cache.get(id);
     if (hit && now() < hit.until) return hit.data;
@@ -40,7 +32,6 @@ module.exports = ({ env = process.env, status = {}, fetcher = fetch, now = () =>
         status.error = null;
       } catch (e) { status.error = e.message; entry.until = now() + 60000; }
       entry.data = entry.value;
-      save();
       return entry.value;
     })();
     return entry.data;
@@ -70,26 +61,20 @@ module.exports = ({ env = process.env, status = {}, fetcher = fetch, now = () =>
   async function refresh() {
     if (!key) throw new Error('Service des scores non configuré.');
     const waiting = await pending().catch(() => []);
-    const wanted = [];
     for (const league of leagues) {
       // La liste des événements est gratuite : elle évite de payer pour un championnat sans match.
       for (const e of await call(league + '/events', { dateFormat: 'iso' }, 0, 900000) || []) keep(league, e);
       const mine = () => [...matches.values()].filter(m => m.league === league), t = now();
-      // Scores payés seulement quand un match doit être terminé (110 minutes après le début).
-      const live = mine().some(m => !m.done && t - Date.parse(m.starts) > 110 * 60000 && t - Date.parse(m.starts) < 4 * HOUR);
+      const live = mine().some(m => !m.done && Date.parse(m.starts) <= t && t - Date.parse(m.starts) < 4 * HOUR);
       const unsettled = waiting.some(w => w.league === (NAMES[league] || league) && t - Date.parse(w.starts) < 72 * HOUR);
-      if (live || unsettled) for (const s of await call(league + '/scores', { daysFrom: '3', dateFormat: 'iso' }, 2, ttl('SCORES_TTL', 3600)) || []) {
+      if (live || unsettled) for (const s of await call(league + '/scores', { daysFrom: '3', dateFormat: 'iso' }, 2, ttl('SCORES_TTL', 900)) || []) {
         const m = keep(league, s), goals = team => num(s.scores?.find(x => x.name === team)?.score);
         m.sh = goals(m.home); m.sa = goals(m.away);
         m.done = !!s.completed && m.sh !== null && m.sa !== null;
       }
-      const next = Math.min(...mine().map(m => Date.parse(m.starts) - t).filter(d => d > 0));
-      if (next < 48 * HOUR) wanted.push([next, league]);
-    }
-    // Les championnats dont le match est le plus proche sont servis en premier.
-    for (const [, league] of wanted.sort((a, b) => a[0] - b[0])) {
-      for (const o of await call(league + '/odds', { regions: env.ODDS_REGIONS || 'eu', markets: 'h2h,totals', oddsFormat: 'decimal', dateFormat: 'iso' }, 2,
-        ttl('ODDS_TTL', 86400)) || []) {
+      const soon = mine().some(m => { const d = Date.parse(m.starts) - t; return d > 0 && d < 48 * HOUR; });
+      if (soon || live) for (const o of await call(league + '/odds', { regions: env.ODDS_REGIONS || 'eu', markets: 'h2h,totals', oddsFormat: 'decimal', dateFormat: 'iso' }, 2,
+        live ? ttl('ODDS_LIVE_TTL', 900) : ttl('ODDS_TTL', 21600)) || []) {
         const known = matches.get(o.id), m = keep(league, o);
         // L'heure de la liste des événements, plus fraîche que des cotes en cache, reste prioritaire.
         if (known) m.starts = known.starts;
