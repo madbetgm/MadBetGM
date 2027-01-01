@@ -7,13 +7,21 @@ function avatarNode(i) {
 (() => {
   const node = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const when = at => at ? new Date(at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const money = v => typeof fmt === 'function' ? fmt(v) : Number(v || 0).toLocaleString('fr-FR');
+  // Vue admin : même bulle, même avatar et même ticket que dans la discussion des jeux.
+  window.adminChatLine = (c, remove) => {
+    const a = node('article', 'cm'), body = node('section', ''), head = node('header', '');
+    head.append(node('b', '', `${c.full_name || 'Joueur'} · ID ${c.player || '—'}`), node('time', '', when(c.created_at)));
+    body.append(head, node('em', 'cm-game', c.game), c.card ? ticketCard({ game: c.game, ...c.card }) : node('p', '', c.body), remove);
+    a.append(avatarNode(c.avatar || 0), body); return a;
+  };
   function ticketCard(k) {
     const won = k.status === 'won', c = node('span', 'tk ' + (won ? 'won' : 'lost')), top = node('span', 'tk-top'), grid = node('span', 'tk-grid');
-    top.append(node('b', '', `${GAMES[k.game]?.[0] || k.game} · tour n° ${k.round_no}`), node('i', '', '✔ Vérifié'));
-    for (const [label, value] of [['Mise', fmt(k.stake)], ['Retrait', won ? Number(k.multiplier).toFixed(2) + 'x' : '—'], ['Fin du tour', k.point ? Number(k.point).toFixed(2) + 'x' : 'en cours']]) {
+    top.append(node('b', '', `${(typeof GAMES !== 'undefined' && GAMES[k.game]?.[0]) || k.game} · tour n° ${k.round_no}`), node('i', '', '✔ Vérifié'));
+    for (const [label, value] of [['Mise', money(k.stake)], ['Retrait', won ? Number(k.multiplier).toFixed(2) + 'x' : '—'], ['Fin du tour', k.point ? Number(k.point).toFixed(2) + 'x' : 'en cours']]) {
       const cell = node('span', ''); cell.append(node('small', '', label), node('b', '', value)); grid.append(cell);
     }
-    c.append(top, node('strong', '', won ? `+${fmt(k.payout)} MGA` : 'Perdu'), grid, node('small', 'tk-date', 'Mise du ' + when(k.at)));
+    c.append(top, node('strong', '', won ? `+${money(k.payout)} MGA` : 'Perdu'), grid, node('small', 'tk-date', 'Mise du ' + when(k.at)));
     return c;
   }
   function chatLine(c) {
