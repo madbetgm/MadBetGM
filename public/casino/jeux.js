@@ -142,6 +142,6 @@ q('#jp').onclick=async()=>{if(busy)return;busy=true;q('#jp').disabled=true;q('#j
  q('#jg').querySelector('.hit')?.classList.remove('hit');await anim(r.v);if(id==='rus')q(`#jg [data-v="${r.v}"]`).classList.add('hit');q('#jr').className=r.payout>stake?'win':r.payout?'':'lose';q('#jr').textContent=r.payout>stake?'Gagné : '+fmt(r.payout)+' MGA':r.payout?'Rendu : '+fmt(r.payout)+' MGA':'Perdu';
  if(!demo)bal(r.balance);await refresh()}catch(e){q('#jr').className='lose';q('#jr').textContent=e.message}busy=false;q('#jp').disabled=false};
 const lobby=document.getElementById('lobby'),h=document.createElement('h3'),g=document.createElement('div');h.textContent='Nouveaux jeux';g.className='cards';
-for(const [k,[name,logo,color,,]] of Object.entries(G)){const b=document.createElement('button');b.className='card';b.style.setProperty('--c',color);b.innerHTML=`<span style="font-size:42px;display:grid;place-items:center;width:76px;height:76px;border-radius:22px;background:radial-gradient(circle at 30% 25%,#fff6,${color} 55%)">${logo}</span><b>${name}</b>`;b.onclick=()=>open(k);g.append(b)}
+for(const [k,[name,logo,color,,]] of Object.entries(G)){const b=document.createElement('button');b.className='card';b.dataset.k=k;b.style.setProperty('--c',color);b.innerHTML=`<span style="font-size:42px;display:grid;place-items:center;width:76px;height:76px;border-radius:22px;background:radial-gradient(circle at 30% 25%,#fff6,${color} 55%)">${logo}</span><b>${name}</b>`;b.onclick=()=>open(k);g.append(b)}
 lobby.append(h,g);
 })();
