@@ -82,7 +82,7 @@ async function api(path, body) {
   const map = { state: ['mb_crash_state', g], extra: ['mb_crash_extra', g], lists: ['mb_crash_lists', g],
     chat: ['mb_crash_say', { ...g, p_body: body?.text }], bet: ['mb_crash_bet', { ...g, p_stake: body?.stake, p_slot: body?.slot ?? 1, p_auto: body?.auto ?? null }],
     scratch: ['mb_scratch_play', { p_stake: body?.stake }], play: ['mb_casino_play', { p_game: body?.game, p_choice: String(body?.choice), p_stake: body?.stake }],
-    chatList: ['mb_chat_list', g], ticket: ['mb_chat_ticket', { ...g, p_bet: body?.bet }], avatar: ['mb_avatar_set', { p_avatar: body?.avatar }],
+    chatList: ['mb_chat_list', g], react: ['mb_chat_react', { ...g, p_id: body?.id, p_emoji: body?.emoji }], ticket: ['mb_chat_ticket', { ...g, p_bet: body?.bet }], avatar: ['mb_avatar_set', { p_avatar: body?.avatar }],
     cancel: ['mb_crash_cancel', { p_bet: body?.betId }], cashout: ['mb_crash_cashout', { p_bet: body?.betId }] };
   const call = map[b || a];
   if (!call) throw new Error('Fonction indisponible.');
@@ -247,7 +247,7 @@ function climb() {
   }
 }
 // ID public masqué : 2 premiers et 2 derniers chiffres (l’API l’envoie déjà ainsi).
-const mask = id => /^\d{7}$/.test(id) ? `${id.slice(0, 2)}***${id.slice(-2)}` : id;
+const mask = id => /^\d{7}$/.test(id) ? `${id[0]}*****${id[6]}` : id;
 const told = new Set(); let lastToast = 0;
 function toast(id, gain, mult, simulated) {
   if (document.body.dataset.view !== 'game') return;

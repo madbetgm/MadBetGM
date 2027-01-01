@@ -20,9 +20,18 @@ function avatarNode(i) {
     const a = node('article', 'cm' + (c.mine ? ' mine' : '')), body = node('section', ''), head = node('header', '');
     head.append(node('b', '', 'ID ' + mask(c.player) + (c.mine ? ' · Vous' : '')), node('time', '', when(c.at)));
     body.append(head, c.card ? ticketCard(c.card) : node('p', '', c.body));
+    if (c.reactions && mode === 'real') {
+      const bar = node('div', 'rx');
+      const chip = (emoji, text, cls) => { const b = node('button', cls, text); b.type = 'button'; b.onclick = async () => { picking = 0; try { await api(game + '/react', { id: c.id, emoji }); painted = ''; } catch (e) { say(e.message); } }; return b; };
+      for (const [emoji, n] of Object.entries(c.reactions)) bar.append(chip(emoji, emoji + ' ' + n, c.myr?.includes(emoji) ? 'on' : ''));
+      const add = node('button', 'add', '☺'); add.type = 'button'; add.setAttribute('aria-label', 'Réagir');
+      const pick = node('span', 'pick-rx'); pick.hidden = picking !== c.id; for (const e of ['👍', '❤️', '😂', '🔥', '👏', '🎉']) pick.append(chip(e, e, ''));
+      add.onclick = () => { pick.hidden = !pick.hidden; picking = pick.hidden ? 0 : c.id; };
+      bar.append(add, pick); body.append(bar);
+    }
     a.append(avatarNode(c.avatar || 0), body); return a;
   }
-  let painted = '', missing = 0;
+  let painted = '', missing = 0, picking = 0;
   const absent = e => /could not find|does not exist|schema cache|404/i.test(e.message);
   // Tant que le script SQL 24 n'est pas exécuté, l'ancien chat reste utilisable.
   window.renderChat = async (g, md, old) => {
@@ -32,8 +41,8 @@ function avatarNode(i) {
     const box = $('chat'), sign = g + md + JSON.stringify(list);
     if (sign === painted && box.childElementCount === list.length) return;
     const bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40 || !box.childElementCount;
-    painted = sign; box.replaceChildren(...list.map(chatLine));
-    if (bottom) box.scrollTop = box.scrollHeight;
+    painted = sign; const top = box.scrollTop; box.replaceChildren(...list.map(chatLine));
+    box.scrollTop = bottom ? box.scrollHeight : top;
   };
   const REF = /MB-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i;
   // Un historique copié puis collé contient sa référence : il part comme ticket vérifié.
@@ -52,6 +61,8 @@ function avatarNode(i) {
 #chat .cm.mine>section{border-radius:16px 16px 4px 16px;border-color:#d9a23c;background:linear-gradient(140deg,#3b2e12,#1d1a24)}
 #chat .cm header{position:static;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin:0;padding:0;border:0;background:none;box-shadow:none}
 #chat .cm header b{font-size:11px;color:#f2b63d}#chat .cm time{font-size:10px;color:#9aa3c7}#chat .cm p{margin:4px 0 0;font-size:13px;overflow-wrap:anywhere}
+.rx{position:relative;display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}#chat .rx button{width:auto;min-width:0;margin:0;padding:1px 8px;font-size:12px;line-height:1.6;border-radius:99px;border:1px solid #33406a;background:#0b0f1f}#chat .rx button.on{border-color:#f2b63d;background:#3b2e12}#chat .rx button.add{opacity:.7}
+.pick-rx{position:absolute;bottom:100%;left:0;z-index:5;display:flex;gap:3px;padding:5px;border-radius:99px;background:#121735;border:1px solid #f2b63d;box-shadow:0 6px 18px #000c}#chat .cm.mine .pick-rx{left:auto;right:0}.pick-rx[hidden]{display:none}
 .tk{display:block;margin-top:6px;min-width:210px;padding:10px;border-radius:14px;text-align:center;border:1px solid transparent;background:linear-gradient(160deg,#1a2040,#090b17) padding-box,linear-gradient(135deg,#8a90ad,#2a3354,#8a90ad) border-box}
 .tk.won{background:radial-gradient(circle at 50% 0,#4a380c,#0d1022 75%) padding-box,linear-gradient(135deg,#fff0b8,#8a6a2a 45%,#ffdf8a) border-box;box-shadow:0 0 16px #f2b63d44}
 .tk-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px}.tk-top i{font-style:normal;font-weight:800;font-size:10px;color:#54f0a8;border:1px solid #2f9e6b;border-radius:99px;padding:1px 7px;white-space:nowrap}
