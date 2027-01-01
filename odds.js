@@ -50,10 +50,11 @@ module.exports = ({ env = process.env, status = {}, fetcher = fetch, now = () =>
         const a = price(m.home), x = price('Draw'), z = price(m.away);
         if (a && x && z) { Object.assign(out, { 1: a, X: x, 2: z }); at = Date.parse(k.last_update || b.last_update) || 0; }
       }
-      if (k.key === 'totals' && !out['+2.5']) {
-        const line = name => num(k.outcomes.find(o => o.name === name && o.point === 2.5)?.price);
+      if (k.key === 'totals') for (const point of [0.5, 1.5, 2.5, 3.5, 4.5, 5.5]) {
+        if (out['+' + point]) continue;
+        const line = name => num(k.outcomes.find(o => o.name === name && o.point === point)?.price);
         const over = line('Over'), under = line('Under');
-        if (over && under) Object.assign(out, { '+2.5': over, '-2.5': under });
+        if (over && under) Object.assign(out, { ['+' + point]: over, ['-' + point]: under });
       }
     }
     if (out['1']) { m.odds = out; m.oddsAt = at; }
