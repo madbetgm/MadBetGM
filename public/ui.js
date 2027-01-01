@@ -13,3 +13,9 @@ window.alert = text => {
 };
 for (const type of ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart']) addEventListener(type, e => { if (!e.target.closest?.('input,textarea')) e.preventDefault(); }, true);
 })();
+
+// Son court (moins d'une seconde) à chaque notification.
+(()=>{let ctx,last=0;addEventListener('pointerdown',()=>{try{ctx||=new AudioContext();ctx.resume()}catch{}},true);
+const ding=()=>{if(!ctx||Date.now()-last<800)return;last=Date.now();[[880,0],[1320,.12]].forEach(([f,t])=>{const o=ctx.createOscillator(),g=ctx.createGain(),at=ctx.currentTime+t;o.frequency.value=f;g.gain.setValueAtTime(.2,at);g.gain.exponentialRampToValueAtTime(.001,at+.25);o.connect(g).connect(ctx.destination);o.start(at);o.stop(at+.26)})};
+const shown=new WeakMap(),check=()=>{for(const id of ['adn','win','mb-alert']){const e=document.getElementById(id);if(!e)continue;const on=id==='adn'?!e.hidden:id==='win'?e.classList.contains('on'):e.open;if(on&&!shown.get(e))ding();shown.set(e,on)}};
+addEventListener('DOMContentLoaded',()=>new MutationObserver(check).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','open']}))})();

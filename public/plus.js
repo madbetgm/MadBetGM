@@ -8,10 +8,16 @@ document.head.append(css);
 const P=(a,t,g)=>`<button data-p="${a}" class="${g?'gold':''}">${t}</button>`,rpc=async(n,a)=>ok(await sb.rpc(n,a));
 const load=(id,m,pick)=>slip.set(String(id),{...m.odds,...m,pick,odd:+m.odds[pick]});
 let chatUser=null,photo=null,ready=[],off={};
-async function support(){const a=isAdmin&&!chatUser;
- if(a){const l=await rpc('mb_support_threads');return popup('<h2>💬 Service client</h2>'+(l.map(t=>P('thread:'+t.user_id,`${E(t.full_name||'Joueur')}${t.unread?' · 🔴 '+Number(t.unread):''}`)).join('')||empty('Aucun message.')))}
- const l=await rpc('mb_support_list',{p_user:chatUser});photo=null;
- popup('<h2>💬 Service client</h2>'+(l.map(m=>`<div class="msg ${!!chatUser===m.from_admin?'me':''}">${E(m.body)}${m.image?`<img src="${E(m.image)}" alt="Photo jointe">`:''}<br><small>${when(m.created_at)}</small></div>`).join('')||empty('Expliquez votre problème, un administrateur vous répondra ici.'))+'<input id="sm" maxlength="1000" placeholder="Votre message…" aria-label="Message"><input id="sf" type="file" accept="image/*" aria-label="Photo">'+P('send','Envoyer',1)+(isAdmin?P('threads','‹ Conversations'):''));dlg.scrollTop=dlg.scrollHeight}
+let page=0;
+const av=n=>`<span class="av2" style="background:hsl(${[...String(n)].reduce((a,c)=>a+c.charCodeAt(0),0)%360} 60% 40%)">${E(String(n||'?').slice(0,2).toUpperCase())}</span>`;
+const logoIcon=(n,c)=>`<i class="brand-i" style="background:${c};--u:url(https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/${n}.svg)"></i>`;
+const contacts=`<a class="ct" href="https://wa.me/message/AMFB2CONDNXYA1" target="_blank" rel="noopener">${logoIcon('whatsapp','#25d366')}WhatsApp</a><a class="ct" href="mailto:madbet.mg@gmail.com?subject=Service%20client%20MadBet">${logoIcon('gmail','#ea4335')}E-mail</a>`;
+async function support(){
+ if(isAdmin&&!chatUser){const d=await rpc('mb_support_inbox',{p_page:page}),n=Math.max(1,Math.ceil(d.total/10));
+  popup(`<h2>📥 Boîte de réception</h2><small>${Number(d.total)} conversation(s)</small>`+(d.items.map(t=>`<button class="mail ${t.unread?'new':''}" data-p="thread:${t.user_id}">${av(t.full_name||t.code)}<span><b>ID ${E(t.code)} · ${t.phone?'0'+E(t.phone):'—'}</b><small>${E(t.full_name||'')}</small><small>${E(t.body||'📷 Photo')}</small></span><small>${when(t.at)}${t.unread?`<em>${Number(t.unread)}</em>`:''}</small></button>`).join('')||empty('Aucun message.'))+`<div class="row">${page?P('page:-1','‹ Précédent'):''}<small>Page ${page+1}/${n}</small>${page+1<n?P('page:1','Suivant ›'):''}</div>`);return}
+ const l=await rpc('mb_support_list',{p_user:chatUser});
+ popup('<h2>💬 Service client</h2>'+(chatUser?P('threads','‹ Boîte de réception'):`<div class="row">${contacts}</div>`)+(l.map(m=>`<div class="msg ${!!chatUser===m.from_admin?'me':''}">${E(m.body)}${m.image?`<img src="${E(m.image)}" alt="Photo jointe">`:''}<br><small>${when(m.created_at)}</small></div>`).join('')||empty('Écrivez-nous : un administrateur vous répondra ici.'))+'<input id="sm" maxlength="1000" placeholder="Votre message…" aria-label="Message"><input id="sf" type="file" accept="image/*" aria-label="Photo">'+P('send','Envoyer',1));dlg.scrollTop=dlg.scrollHeight}
+css.textContent+=`.mail{display:flex;gap:10px;align-items:center;text-align:left}.mail>span{flex:1;min-width:0}.mail small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.mail.new{border-color:#f4c768;background:#2a2440}.mail em{display:block;font-style:normal;background:#e11d48;border-radius:9px;text-align:center}.av2{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800}.ct{flex:1;display:flex;gap:8px;justify-content:center;align-items:center;padding:12px;border-radius:14px;border:1px solid #2a3354;color:#fff;text-decoration:none}.brand-i{width:22px;height:22px;-webkit-mask:var(--u) center/contain no-repeat;mask:var(--u) center/contain no-repeat}`;
 async function promos(){const p=await rpc('mb_promo_get');
  popup('<h2>🎁 Promotions</h2>'+(p.bonus?card(`<b>Bonus de bienvenue : ${ar(p.bonus)}</b><p>Premier dépôt validé de plus de ${ar(p.min)}. Une seule fois par compte, ajouté automatiquement au solde.</p><b class="g">${p.got?'✔ Reçu : '+ar(p.got):p.first?'○ En attente de votre premier dépôt':'Réservé au premier dépôt'}</b>`)+(!p.got&&p.first?'<button class="gold" data-a="cash:deposit">Faire un dépôt</button>':''):empty('Aucune promotion active pour le moment.'))+(isAdmin?card(`<small>Dépôt minimum (Ar)</small><input id="pmin" type="number" value="${p.min}"><small>Bonus (Ar), 0 = désactivé</small><input id="pbon" type="number" value="${p.bonus}">${P('promoset','Enregistrer',1)}`):''))}
 async function combine(){const d=await rpc('mb_sport_list',{p_kind:'foot'});
@@ -22,7 +28,7 @@ const coupon=()=>popup('<h2>🎫 Code coupon</h2><input id="code" maxlength="8" 
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-p]');if(!el)return;const [k,v]=el.dataset.p.split(':');
  if(!session){tab='auth';signup=false;return render()}el.disabled=true;
  try{if(k==='coupon')coupon();else if(k==='promo')await promos();else if(k==='combi')await combine();else if(k==='support'){chatUser=null;await support()}
- else if(k==='threads'){chatUser=null;await support()}else if(k==='thread'){chatUser=v;await support()}
+ else if(k==='threads'){chatUser=null;await support()}else if(k==='page'){page+=Number(v);await support()}else if(k==='thread'){chatUser=v;await support()}
  else if(k==='send'){const f=$('#sf').files[0];await rpc('mb_support_send',{p_body:$('#sm').value,p_image:f?await shrink(f):null,p_user:chatUser});await support()}
  else if(k==='promoset'){await rpc('mb_promo_set',{p_min:Number($('#pmin').value),p_bonus:Number($('#pbon').value)});await promos()}
  else if(k==='use'){slip.clear();for(const x of ready[v].legs)load(x.m.id,{...x.m,hl:x.m.odds.hl,al:x.m.odds.al},x.k);drawSlip();openSlip()}
