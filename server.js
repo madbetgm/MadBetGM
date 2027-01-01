@@ -92,12 +92,31 @@ async function jeu(req, json) {
   } catch (e) { json(400, { error: e.message }); }
 }
 const live = require('./live.js')({ foot, cache, SB: () => SB });
+// The Odds API remplace API-Football dès que ODDS_API_KEY est définie.
+async function pendingMatches() {
+  const k = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!k) return [];
+  const r = await fetch(SB + '/rest/v1/mb_matches?select=league,starts&kind=eq.foot&done=is.false&void=is.false&starts=lt.' + new Date().toISOString() + '&order=starts.desc&limit=200',
+    { headers: { apikey: k, Authorization: 'Bearer ' + k }, signal: AbortSignal.timeout(9000) });
+  return r.ok ? r.json() : [];
+}
+const oddsApi = require('./odds.js')({ status, pending: pendingMatches });
+const localDay = d => new Date(new Date(d).getTime() + 3 * 36e5).toISOString().slice(0, 10);
+async function oddsRoutes(p, json) {
+  if (p.startsWith('/api/standings/')) return json(200, []);
+  const list = await oddsApi.board(), id = p.match(/^\/api\/match\/(\d+)$/);
+  if (!list.length && status.error) return json(503, { error: 'Scores indisponibles pour le moment.' });
+  if (p === '/api/live') return json(200, list.filter(f => f.fixture.status.short === 'LIVE'));
+  if (p === '/api/today') return json(200, list.filter(f => localDay(f.fixture.date) === localDay(Date.now())));
+  if (p === '/api/upcoming') return json(200, list.filter(f => f.fixture.status.short === 'NS').slice(0, 30));
+  return json(200, list.find(f => f.fixture.id === Number(id?.[1])) || null);
+}
 const every = Math.max(30, Number(process.env.LIVE_INTERVAL) || 900);
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const json = (code, d) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(d)); };
   try {
-    if (url.pathname === '/api/status') return json(200, { ...status, apiKey: !!process.env.API_FOOTBALL_KEY, serviceKey: !!process.env.SUPABASE_SERVICE_ROLE_KEY });
+    if (url.pathname === '/api/status') return json(200, { ...status, apiKey: !!(process.env.ODDS_API_KEY || process.env.API_FOOTBALL_KEY), source: oddsApi.enabled ? 'The Odds API' : 'API-Football', serviceKey: !!process.env.SUPABASE_SERVICE_ROLE_KEY });
     if (url.pathname === '/api/logos') return json(200, fs.existsSync(path.join(root, 'logos')) ? fs.readdirSync(path.join(root, 'logos')).filter(f => /\.(png|svg|webp)$/.test(f)) : []);
     if (url.pathname === '/api/login' && req.method === 'POST') return login(req, json);
     if (url.pathname === '/api/jeu' && req.method === 'POST') return jeu(req, json);
@@ -106,6 +125,7 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/api/livebet' && req.method === 'POST') return live.bet(req, json);
     if (url.pathname === '/api/tour') return tour(req, url, json);
     if (url.pathname === '/api/streams') return json(200, JSON.parse(process.env.LIVE_STREAMS || '[]'));
+    if (oddsApi.enabled && /^\/api\/(live|today|upcoming|match\/\d+|standings\/\d+\/\d+)$/.test(url.pathname)) return await oddsRoutes(url.pathname, json);
     if (url.pathname === '/api/live') return json(200, await foot('fixtures?live=all', every));
     if (url.pathname === '/api/today') return json(200, await foot('fixtures?date=' + new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10) + '&timezone=Indian/Antananarivo', 3600));
     if (url.pathname === '/api/upcoming') {
@@ -133,7 +153,13 @@ http.createServer(async (req, res) => {
 
 // Synchronise les matchs réels (cotes avant match et scores) vers Supabase.
 const SB = 'https://oxjmimvtnqzwzzgxfgbu.supabase.co', SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY;
+async function sendRows(rows) {
+  const r = await fetch(SB + '/rest/v1/rpc/mb_foot_sync', { method: 'POST',
+    headers: { apikey: SERVICE, Authorization: 'Bearer ' + SERVICE, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_rows: rows }) });
+  if (!r.ok) throw new Error('Supabase ' + r.status);
+}
 async function syncFoot() {
+  if (oddsApi.enabled) return sendRows(await oddsApi.rows());
   const day = n => new Date(Date.now() + n * 864e5 + 3 * 36e5).toISOString().slice(0, 10), tz = '&timezone=Indian/Antananarivo';
   const fixtures = [...await foot(`fixtures?date=${day(-1)}${tz}`, 3600), ...await foot(`fixtures?date=${day(0)}${tz}`, 3600)];
   fixtures.push(...await foot(`fixtures?date=${day(1)}${tz}`, 3600));
@@ -152,12 +178,10 @@ async function syncFoot() {
   const rows = fixtures.map(f => ({ ext: f.fixture.id, league: f.league.name, home: f.teams.home.name, away: f.teams.away.name,
     starts: f.fixture.date, odds: odds.has(f.fixture.id) ? { ...odds.get(f.fixture.id), hl: f.teams.home.logo, al: f.teams.away.logo } : null, sh: f.score.fulltime.home, sa: f.score.fulltime.away,
     done: ['FT', 'AET', 'PEN'].includes(f.fixture.status.short), void: ['PST', 'CANC', 'ABD', 'AWD', 'WO'].includes(f.fixture.status.short) }));
-  const r = await fetch(SB + '/rest/v1/rpc/mb_foot_sync', { method: 'POST',
-    headers: { apikey: SERVICE, Authorization: 'Bearer ' + SERVICE, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_rows: rows }) });
-  if (!r.ok) throw new Error('Supabase ' + r.status);
+  await sendRows(rows);
   Object.assign(status, { last: new Date().toISOString(), error: null, fixtures: rows.length, odds: odds.size });
 }
-if (SERVICE && process.env.API_FOOTBALL_KEY) {
+if (SERVICE && (process.env.ODDS_API_KEY || process.env.API_FOOTBALL_KEY)) {
   const run = () => syncFoot().catch(e => { status.error ||= e.message; console.error('[sync]', e.message); });
-  run(); setInterval(run, Math.max(600, Number(process.env.FOOT_SYNC) || 10800) * 1000);
-} else console.warn('[sync] désactivé : SUPABASE_SERVICE_ROLE_KEY ou API_FOOTBALL_KEY manquante');
+  run(); setInterval(run, Math.max(600, Number(process.env.FOOT_SYNC) || (oddsApi.enabled ? 900 : 10800)) * 1000);
+} else console.warn('[sync] désactivé : SUPABASE_SERVICE_ROLE_KEY ou ODDS_API_KEY manquante');

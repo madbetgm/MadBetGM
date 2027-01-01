@@ -1,6 +1,6 @@
 // Paris live : cotes et score lus par le serveur uniquement. Désactivé sans LIVE_BETS=1.
 module.exports = ({ foot, cache, SB }) => {
-  const on = () => process.env.LIVE_BETS === '1';
+  const on = () => process.env.LIVE_BETS === '1' && !process.env.ODDS_API_KEY && !!process.env.API_FOOTBALL_KEY;
   async function board() {
     const [odds, games] = await Promise.all([foot('odds/live', 10), foot('fixtures?live=all', 15)]);
     return odds.flatMap(o => {
