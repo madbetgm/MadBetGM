@@ -1,6 +1,6 @@
 (() => {
 const d = document.createElement('dialog'); d.id = 'scratch';
-d.innerHTML = '<h3>Grattage MadBetMG</h3><p>3 symboles identiques : gain. 👑 50x · 💎 20x · 🔔 5x · 🍀 2x · 🪙 1x</p><div id="ticket"><div id="cells"></div><canvas id="foil" width="270" height="270"></canvas></div><p id="sres" role="status"></p><input type="number" id="sstake" value="1000" min="100" max="500000" aria-label="Mise (MGA)"><div class="quick"><button id="splay" class="gold">Acheter un ticket</button><button id="sall" hidden>Tout révéler</button><button id="sclose">Fermer</button></div>';
+d.innerHTML = '<h3>Grattage <img src="/brand/logo.svg" alt="MadBetMG" style="height:24px;max-width:100%;vertical-align:middle"></h3><p>3 symboles identiques : gain. 👑 50x · 💎 20x · 🔔 5x · 🍀 2x · 🪙 1x</p><div id="ticket"><div id="cells"></div><canvas id="foil" width="270" height="270"></canvas></div><p id="sres" role="status"></p><input type="number" id="sstake" value="1000" min="100" max="500000" aria-label="Mise (MGA)"><div class="quick"><button id="splay" class="gold">Acheter un ticket</button><button id="sall" hidden>Tout révéler</button><button id="sclose">Fermer</button></div>';
 document.body.append(d);
 const SYM = { 50: '👑', 20: '💎', 5: '🔔', 2: '🍀', 1: '🪙' }, all = Object.values(SYM), c = $('foil').getContext('2d');
 const mix = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);

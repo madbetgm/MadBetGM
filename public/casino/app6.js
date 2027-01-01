@@ -34,7 +34,7 @@ const badge = document.createElement('canvas'); badge.id = 'hlogo'; $('title').b
 intro = id => { logo(badge.getContext('2d'), id, 96); loader(GAMES[id][0], GAMES[id][2], c => logo(c, id, 240, false), GAMES[id][4]); };
 const OTHER = { Grattage:['#f2b63d','🎟️'], Roulette:['#e0455f','🎡'], 'Dés':['#3fc486','🎲'] };
 const choose = window.chooseMode;
-$('chooser').innerHTML = '<span class="brand">MadBetMG</span><h3 id="gname"></h3><p>Choisissez votre mode de jeu</p><button data-m="real" class="pick real"><i>♛</i><b>Réel</b><small>Votre portefeuille en MGA</small></button><button data-m="demo" class="pick demo"><i>▶</i><b>Démo</b><small>Argent fictif, sans risque</small></button><button data-m="" class="ghost">Annuler</button>';
+$('chooser').innerHTML = '<span class="brand"><img src="/brand/logo.svg" alt="MadBetMG" style="height:34px;max-width:100%;vertical-align:middle"></span><h3 id="gname"></h3><p>Choisissez votre mode de jeu</p><button data-m="real" class="pick real"><i>♛</i><b>Réel</b><small>Votre portefeuille en MGA</small></button><button data-m="demo" class="pick demo"><i>▶</i><b>Démo</b><small>Argent fictif, sans risque</small></button><button data-m="" class="ghost">Annuler</button>';
 window.chooseMode = (name, open) => choose(name, () => {
   const o = OTHER[name];
   open();

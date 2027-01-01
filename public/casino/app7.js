@@ -41,7 +41,7 @@ function view(v, force) {
     if (!force && state?.my_bets.some(b => b.status === 'pending')) return quit.showModal();
     clearTimeout(timer); clearTimeout(extraTimer); clearTimeout(introTimer); $('intro').hidden = true; state = null; say('');
     boxes.forEach(b => { b.querySelector('[type=checkbox]').checked = false; });
-    $('title').textContent = 'MadBetMG'; document.body.style.setProperty('--c', '#f2b63d'); balance();
+    $('title').innerHTML = '<img src="/brand/logo.svg" alt="MadBetMG" style="height:26px;max-width:100%;vertical-align:middle">'; document.body.style.setProperty('--c', '#f2b63d'); balance();
   }
   document.body.dataset.view = v;
   [...bar.children].forEach(b => b.classList.toggle('on', b.dataset.v === v));

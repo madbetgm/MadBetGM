@@ -57,7 +57,7 @@ d.innerHTML=`<style>
 #jeu,#jeu *{box-sizing:border-box}#jeu{overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding:12px max(12px,calc(50% - 260px));background:radial-gradient(circle at 50% 0,var(--c),#080a14 45%)}
 #jeu #jg button{min-width:0}#jeu #jg.g button{padding:9px 0}#jeu #stage{max-width:100%;overflow:hidden;border-color:#f2c45a}
 #jeu .brand,#keno .brand{font:900 20px system-ui;color:#fff;border-bottom:1px solid #f2c45a55;padding-bottom:8px;margin-bottom:8px}#jeu .brand i,#keno .brand i{color:#f2c45a}
-</style><div class="brand">Mad<i>Bet</i>MG</div><div class="row"><h3 id="jt"></h3><button id="jx" style="flex:0 0 auto" aria-label="Fermer">✕</button></div><div class="row"><button id="jdemo">Démo</button><button id="jreel">Réel</button></div><div id="jb"></div><div id="stage"></div><div id="jr" role="status"></div><div id="jg"></div><div class="row" id="jc"></div><div class="row"><button id="jm" style="flex:0 0 auto">½</button><input id="js" type="number" value="1000" min="1000" max="100000" aria-label="Mise (MGA)"><button id="j2" style="flex:0 0 auto">x2</button></div><div class="row"><button id="jp" class="s" style="padding:16px;font-size:20px">Jouer</button></div><details><summary>Règles et gains</summary><p id="jd"></p></details><h4>Historique</h4><div id="jh"></div>`;
+</style><div class="brand"><img src="/brand/logo.svg" alt="MadBetMG" style="height:30px;max-width:100%;vertical-align:middle"></div><div class="row"><h3 id="jt"></h3><button id="jx" style="flex:0 0 auto" aria-label="Fermer">✕</button></div><div class="row"><button id="jdemo">Démo</button><button id="jreel">Réel</button></div><div id="jb"></div><div id="stage"></div><div id="jr" role="status"></div><div id="jg"></div><div class="row" id="jc"></div><div class="row"><button id="jm" style="flex:0 0 auto">½</button><input id="js" type="number" value="1000" min="1000" max="100000" aria-label="Mise (MGA)"><button id="j2" style="flex:0 0 auto">x2</button></div><div class="row"><button id="jp" class="s" style="padding:16px;font-size:20px">Jouer</button></div><details><summary>Règles et gains</summary><p id="jd"></p></details><h4>Historique</h4><div id="jh"></div>`;
 document.body.append(d);
 // Une table propre à chaque jeu : [couleur d'accent, enseigne, décor, bord, habillage]
 const T={
@@ -102,7 +102,7 @@ function plinko(){const p=el('pl');for(let r=0;r<8;r++)for(let i=0;i<=r;i++){con
 const tiles=()=>{for(let n=1;n<=25;n++)el('tile'+(sel.includes(''+n)?' me':''),'💠')};
 const reels=n=>Array.from({length:n},()=>el('reel',SY[rnd(5)]));
 function idle(){st.replaceChildren();
- if(id==='pf')el('coin','MadBet');else if(id==='roue')segw();else if(id==='rus')RUS.mount(st);else if(id==='plinko')plinko();else if(id==='mines')tiles();
+ if(id==='pf')el('coin',''),st.lastChild.innerHTML='<img src="/brand/icone.svg" alt="MadBetMG" style="width:80%">';else if(id==='roue')segw();else if(id==='rus')RUS.mount(st);else if(id==='plinko')plinko();else if(id==='mines')tiles();
  else if(id.startsWith('slot'))reels(+id[4]);else if(id==='sicbo'){die(1);die(3);die(5)}else if(id==='craps'){die(3);die(4)}else if(id==='loto')for(let i=0;i<5;i++)el('ball','?');
  else if(id==='bingo')el('coin','BINGO');else for(let i=0;i<(id==='hilo'?1:id==='bacc'?4:id==='poker3'?6:2);i++)el('pc back')}
 async function anim(v){if(id==='rus'){d.scrollTo({top:0,behavior:'smooth'});return RUS.spin(v)}st.replaceChildren();
