@@ -67,7 +67,7 @@ const left=r=>r*D-(Date.now()+skew),closed=r=>left(r)<=10000;
 let wasClosed=false;
 const busy=on=>{let o=$('#ld');if(!o){o=document.createElement('div');o.id='ld';o.setAttribute('role','status');o.innerHTML='<i></i><b>Mad<em>Bet</em>MG</b><span>Chargement de la compétition…</span>';document.body.append(o)}o.hidden=!on};
 const round=(l,r)=>R[l+'|'+r]||[],find=id=>IX[id];
-async function rpc(fn,body){const r=await fetch('https://ymgosggeiwtslfsvcmbc.supabase.co/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:'sb_publishable_-oanHZnx3xxKbzNLFEBHkA_5yfBDZya',Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)}),j=await r.json().catch(()=>null);if(!r.ok)throw Error(j?.message||'Erreur '+r.status);return j}
+async function rpc(fn,body){const r=await fetch('https://oxjmimvtnqzwzzgxfgbu.supabase.co/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:'sb_publishable_MYXR0wBHSJvp9a9vLXZ6LA_izdFuMIP',Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)}),j=await r.json().catch(()=>null);if(!r.ok)throw Error(j?.message||'Erreur '+r.status);return j}
 async function load(){if(!token)return;try{const l=lg,d=await rpc('mb_v_state',{p_league:l,p_slot:slot&&slot!='live'?slot:now()+1});skew=d.now-Date.now();bal=d.bal;
 const by={};for(const m of d.matches){if(!m.odds&&IX[m.id]?.odds&&!m.s)m.odds=IX[m.id].odds;m.s=m.s||[(m.hg||[]).length,(m.ag||[]).length,0,0];m.hg=m.hg||[];m.ag=m.ag||[];IX[m.id]=m;(by[l+'|'+m.r]??=[]).push(m)}Object.assign(R,by);
 tickets=d.tickets.map(t=>({stake:t.stake,c:+t.total,legs:t.legs,state:t.status=='won'?'Gagné : '+ar(t.payout):t.status=='lost'?'Perdu':'En attente'}))}catch(e){msg=e.message}draw()}
