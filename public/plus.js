@@ -33,8 +33,17 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-p]'
 let unread=0;setInterval(async()=>{if(!session||document.hidden)return;const r=await sb.rpc('mb_support_unread');if(r.error)return;
  if(r.data>unread){const n=$('#adn');n.hidden=false;n.innerHTML='<i>💬</i><span><b>Nouveau message</b><small>Service client</small></span><em>Voir ›</em>';n.onclick=()=>{n.hidden=true;chatUser=null;support()};try{if(Notification.permission==='granted')new Notification('Service client : nouveau message')}catch{}}unread=r.data},15000);
 // Jeux rapides de l'accueil : cadenas sur les jeux fermés.
-const KEYS={AviaD:'aviad',Rocketa:'rocketa',Roulette:'roulette',Grattage:'scratch',Mines:'mines'};
+const KEYS={AviaD:'aviad',Rocketa:'rocketa',Roulette:'roulette',Grattage:'scratch',Mines:'mines',Keno:'keno'};
 const mark=()=>document.querySelectorAll('.hs button').forEach(b=>{const k=KEYS[b.lastChild.textContent];if(off[k]===false){b.dataset.off=1;b.dataset.a='closed'}});
 const status=async()=>{const r=await sb.rpc('mb_games_status');if(!r.error){off=r.data;mark()}};status();setInterval(status,30000);
 new MutationObserver(mark).observe($('#app'),{childList:true});
 document.addEventListener('click',e=>{if(e.target.closest('[data-a="closed"]'))popup('<div class="center"><h2>🔒 Jeu momentanément fermé</h2><p>Il reviendra bientôt.</p></div>')});
+// Paris live, dans l'onglet Live → Parier.
+const livePage=pages.live;let pickLive=null;
+pages.live=async()=>{const h=await livePage();if(foot!=='bet')return h;const d=await get('/api/livebets').catch(e=>({on:true,matches:[],error:e.message}));if(!d.on)return h;
+ return h+'<h2>🔴 Paris live</h2>'+(d.matches.map(m=>card(`<div class="row"><small class="g">● ${Number(m.elapsed)}′ · ${E(m.league)}</small><b>${E(m.score)}</b></div><b>${E(m.home)} – ${E(m.away)}</b><div class="odds">${Object.entries(m.odds).map(([k,o])=>`<button data-p="lb:${Number(m.ext)}:${k}:${o}"><small>${k}</small><b>${o.toFixed(2)}</b></button>`).join('')}</div>`)).join('')||empty(d.error||'Aucun match ouvert en direct.'))};
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-p^="lb"]');if(!el||!session)return;const [k,ext,pick,odd]=el.dataset.p.split(':');
+ if(k==='lb'){pickLive={ext:+ext,pick,odd:+odd};return popup(`<h2>🔴 Pari live</h2><p>Choix ${E(pick)} · cote <b class="g">${(+odd).toFixed(2)}</b></p><input id="lstake" type="number" value="1000" min="500" max="50000" aria-label="Mise">${P('lbgo','Parier',1)}`)}
+ el.disabled=true;el.textContent='Vérification en cours (12 s)…';
+ try{const r=await fetch('/api/livebet',{method:'POST',headers:{Authorization:'Bearer '+session.access_token},body:JSON.stringify({...pickLive,stake:Number($('#lstake').value)})}),j=await r.json();if(!r.ok)throw Error(j.error);popup('<div class="center"><h2>✔ Pari live enregistré</h2><p>Retrouvez-le dans Mes paris.</p></div>')}
+ catch(x){$('#err').textContent=x.message;el.disabled=false;el.textContent='Parier'}});
