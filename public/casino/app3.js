@@ -1,0 +1,24 @@
+// Moteur DÉMO : argent fictif, dans le navigateur. Aucun appel au serveur.
+const RATE={aviad:.06,jetav:.06,skyme:.06,oriz:.06,protex:.06,splix:.06,rocketa:.06,balona:.06,helika:.06,kintana:.06};
+const W={balance:10000,plays:[],g:{},mine:[],chat:[],n:0};
+async function round(id,no){const seed=hex(crypto.getRandomValues(new Uint8Array(32))),point=await pointFrom(seed,id,no,92,CAPS[id]);
+ return{round_no:no,seed,seed_hash:hex(await crypto.subtle.digest('SHA-512',new TextEncoder().encode(seed))),point,start:Date.now()+5000,bets:[],done:false}}
+function pay(b,m){b.status='won';b.multiplier=m;b.payout=Math.min(1e7,Math.floor(b.stake*m));W.balance+=b.payout}
+const did=n=>String(1000000+(n*2654435761)%1000000),MYID=(()=>{let v;try{v=localStorage.getItem('mb-demo-id')}catch{}v||=String(1000000+crypto.getRandomValues(new Uint32Array(1))[0]%1000000);try{localStorage.setItem('mb-demo-id',v)}catch{}return v})();
+const stakeOf=(t,v)=>{const[a,b]=t<.75?[1,20]:t<.95?[20,100]:t<.999?[100,500]:[500,5000];return Math.round(a+(b-a)*v*v)*100};
+// Participants simulés d'un tour : la mise et la cible de chacun sont fixées au départ.
+// Les 300 premiers sont des habitués : même ID et mise proche d'un tour à l'autre.
+const rnd=seed=>{let s=seed%2147483646+1;return()=>(s=(s*48271)%2147483647)/2147483647};
+const habit=i=>{const u=rnd(i*104729+7);u();u();return{player:did(i+1000),stake:stakeOf(u(),u())}};
+const crowd=no=>{const u=rnd(no*7919+1);u();u();
+ return Array.from({length:1800+(no*397)%1200},(_,i)=>{const h=habit(i<300?i:300+no*3000+i),v=u(),w=u();
+  return{player:h.player,stake:h.stake,target:Math.floor(100*(v<.08?1.2+.8*w:v<.8?2+3*w*w:5+25*w*w*w))/100}})};
+// Compteurs simulés calculés à chaque image, pour une baisse joueur par joueur.
+function crowdNow(id,m,joined=1){const r=W.g[id]?.cur;if(!r)return null;r.crowd||(r.crowd=budget(crowd(r.round_no)));
+ let players=0,out=0,staked=0,won=0;const paid=[],n=Math.floor(r.crowd.length*joined);
+ for(let i=0;i<n;i++){const p=r.crowd[i];players++;staked+=p.stake;if(p.target<=m){out++;won+=Math.floor(p.stake*p.target);paid.push(p)}}
+ for(const b of r.bets){players++;staked+=b.stake;if(b.status==='won'){out++;won+=b.payout}}
+ return{round:id+r.round_no,players,remaining:players-out,staked,won,paid}}
+// Simulation : au-delà de 90 % des mises redistribuées, plus aucun participant simulé n'encaisse.
+function budget(list){const max=Math.min(5e7,.9*list.reduce((n,p)=>n+p.stake,0));let paid=0;
+ [...list].sort((a,b)=>a.target-b.target).forEach(p=>{const g=Math.floor(p.stake*p.target);if(paid+g<=max)paid+=g;else p.target=Infinity});return list}
