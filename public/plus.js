@@ -41,9 +41,15 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-p]'
  else if(k==='share'){const c=await rpc('mb_coupon_create',{p_picks:[...slip].map(([id,p])=>({id:Number(id),pick:p.pick}))});el.textContent='Code : '+c+' (copié)';navigator.clipboard?.writeText(c).catch(()=>{})}
  else if(k==='load'){const l=await rpc('mb_coupon_load',{p_code:$('#code').value});if(!l.length)throw Error('Compte : code introuvable, ou tous les matchs ont commencé.');slip.clear();for(const m of l)load(m.id,{...m,hl:m.odds.hl,al:m.odds.al},m.pick);drawSlip();openSlip()}
  }catch(x){const m=$('#err');if(m&&dlg.open)m.textContent=fr(x.message);else alert(fr(x.message))}el.disabled=false});
-// Alerte de nouveau message (admin et joueur).
-let unread=0;setInterval(async()=>{if(!session||document.hidden)return;const r=await sb.rpc('mb_support_unread');if(r.error)return;
- if(r.data>unread){const n=$('#adn');n.hidden=false;n.innerHTML='<i>💬</i><span><b>Nouveau message</b><small>Service client</small></span><em>Voir ›</em>';n.onclick=()=>{n.hidden=true;chatUser=null;support()};try{if(Notification.permission==='granted')new Notification('Service client : nouveau message')}catch{}}unread=r.data},15000);
+// Alerte de nouveau message (admin et joueur), avec compteur dans le tableau de bord.
+let unread=0;const adnClick=$('#adn').onclick;
+$('#adn').onclick=e=>{const n=$('#adn');if(n.querySelector('i')?.textContent!=='💬')return adnClick(e);n.hidden=true;chatUser=null;page=0;support()};
+const badge=()=>{const b=document.querySelector('.amenu [data-p="support"]');if(!b)return;b.querySelector('.nb')?.remove();if(unread)b.insertAdjacentHTML('beforeend',`<em class="nb">${Number(unread)}</em>`)};
+async function poll(){if(!session||document.hidden)return;const r=await sb.rpc('mb_support_unread');if(r.error)return;
+ const fresh=r.data>unread;unread=window.mbUnread=Number(r.data);badge();
+ if(!fresh)return;const n=$('#adn');n.innerHTML=`<i>💬</i><span><b>${unread} message(s) non lu(s)</b><small>Service client</small></span><em>Voir ›</em>`;n.hidden=false;
+ try{if(Notification.permission==='granted')new Notification('Service client : nouveau message')}catch{}}
+setInterval(poll,10000);setTimeout(poll,2500);
 // Jeux rapides de l'accueil : cadenas sur les jeux fermés.
 const KEYS={AviaD:'aviad',Rocketa:'rocketa',Roulette:'roulette',Grattage:'scratch',Mines:'mines',Keno:'keno'};
 const mark=()=>document.querySelectorAll('.hs button').forEach(b=>{const k=KEYS[b.lastChild.textContent];if(off[k]===false){b.dataset.off=1;b.dataset.a='closed'}});
