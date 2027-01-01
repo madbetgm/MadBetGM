@@ -19,3 +19,10 @@ for (const type of ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart']) a
 const ding=()=>{if(!ctx||Date.now()-last<800)return;last=Date.now();[[880,0],[1320,.12]].forEach(([f,t])=>{const o=ctx.createOscillator(),g=ctx.createGain(),at=ctx.currentTime+t;o.frequency.value=f;g.gain.setValueAtTime(.2,at);g.gain.exponentialRampToValueAtTime(.001,at+.25);o.connect(g).connect(ctx.destination);o.start(at);o.stop(at+.26)})};
 const shown=new WeakMap(),check=()=>{for(const id of ['adn','win','mb-alert']){const e=document.getElementById(id);if(!e)continue;const on=id==='adn'?!e.hidden:id==='win'?e.classList.contains('on'):e.open;if(on&&!shown.get(e))ding();shown.set(e,on)}};
 addEventListener('DOMContentLoaded',()=>new MutationObserver(check).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','open']}))})();
+
+// Attente d'un tour partagé, puis lecture du résultat.
+window.mbRound=async(token,t)=>{const e=document.createElement('div');e.popover='manual';e.setAttribute('role','status');
+ e.style.cssText='position:fixed;inset:auto;top:14px;left:50%;translate:-50% 0;margin:0;padding:12px 18px;border-radius:99px;border:1px solid #f4c768;background:#11152b;color:#fff;font:700 14px system-ui';
+ document.body.append(e);e.showPopover?.();
+ try{for(let s=t.wait;s>0;s--){e.textContent='Tirage partagé dans '+s+' s';await new Promise(f=>setTimeout(f,1000))}
+  const r=await fetch('/api/tour?id='+t.ticket,{headers:{Authorization:'Bearer '+token}}),j=await r.json();if(!r.ok)throw Error(j.error);return j}finally{e.remove()}};
