@@ -2,6 +2,7 @@
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const root = path.join(__dirname, 'public'), cache = new Map();
 const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', svg: 'image/svg+xml', webp: 'image/webp' };
+const status = { last: null, error: null, fixtures: 0, odds: 0 };
 async function foot(q, seconds) {
   const hit = cache.get(q);
   if (hit && Date.now() < hit.until) return hit.data;
@@ -9,10 +10,12 @@ async function foot(q, seconds) {
     if (!process.env.API_FOOTBALL_KEY) throw new Error('Service des scores non configuré.');
     const r = await fetch('https://v3.football.api-sports.io/' + q, { headers: { 'x-apisports-key': process.env.API_FOOTBALL_KEY }, signal: AbortSignal.timeout(9000) });
     const j = await r.json(), errors = Object.values(j.errors || {});
-    if (!r.ok || errors.length) { console.error('[foot]', errors.join(' ') || r.status); throw new Error('Scores indisponibles pour le moment.'); }
+    if (!r.ok || errors.length) { console.error('[foot]', errors.join(' ') || r.status); status.error = errors.join(' ') || String(r.status); throw new Error('Scores indisponibles pour le moment.'); }
     return j.response;
   })();
-  cache.set(q, { until: Date.now() + seconds * 1000, data });
+  const entry = { until: Date.now() + seconds * 1000, data };
+  cache.set(q, entry);
+  data.catch(e => { status.error ||= e.message; entry.until = Date.now() + 60000; });
   return data;
 }
 const tries = new Map();
@@ -64,18 +67,23 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const json = (code, d) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(d)); };
   try {
+    if (url.pathname === '/api/status') return json(200, { ...status, apiKey: !!process.env.API_FOOTBALL_KEY, serviceKey: !!process.env.SUPABASE_SERVICE_ROLE_KEY });
     if (url.pathname === '/api/logos') return json(200, fs.existsSync(path.join(root, 'logos')) ? fs.readdirSync(path.join(root, 'logos')).filter(f => /\.(png|svg|webp)$/.test(f)) : []);
     if (url.pathname === '/api/login' && req.method === 'POST') return login(req, json);
     if (url.pathname === '/api/jeu' && req.method === 'POST') return jeu(req, json);
     if (url.pathname === '/api/jeu' && req.method === 'GET') return jeuData(req, url, json);
     if (url.pathname === '/api/streams') return json(200, JSON.parse(process.env.LIVE_STREAMS || '[]'));
     if (url.pathname === '/api/live') return json(200, await foot('fixtures?live=all', every));
-    if (url.pathname === '/api/today') return json(200, await foot('fixtures?date=' + new Date().toISOString().slice(0, 10) + '&timezone=Indian/Antananarivo', 3600));
+    if (url.pathname === '/api/today') return json(200, await foot('fixtures?date=' + new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10) + '&timezone=Indian/Antananarivo', 3600));
     const m = url.pathname.match(/^\/api\/match\/(\d{1,10})$/);
     if (m) return json(200, (await foot('fixtures?id=' + m[1], every))[0] || null);
     let file = path.join(root, path.normalize(url.pathname));
     if (url.pathname === '/') file = path.join(root, 'index.html');
-    if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return json(404, { error: 'Introuvable' });
+    const isFile = file.startsWith(root + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile();
+    if (!isFile) {
+      if (url.pathname.startsWith('/api/') || url.pathname.includes('.')) return json(404, { error: 'Introuvable' });
+      file = path.join(root, 'index.html');
+    }
     res.writeHead(200, { 'Content-Type': (types[file.split('.').pop()] || 'application/octet-stream') + (/\.(png|webp)$/.test(file) ? '' : '; charset=utf-8') });
     res.end(fs.readFileSync(file));
   } catch (e) { json(502, { error: e.message }); }
@@ -86,11 +94,18 @@ const SB = 'https://oxjmimvtnqzwzzgxfgbu.supabase.co', SERVICE = process.env.SUP
 async function syncFoot() {
   const day = n => new Date(Date.now() + n * 864e5 + 3 * 36e5).toISOString().slice(0, 10), tz = '&timezone=Indian/Antananarivo';
   const fixtures = [...await foot(`fixtures?date=${day(-1)}${tz}`, 3600), ...await foot(`fixtures?date=${day(0)}${tz}`, 3600)];
-  const odds = new Map();
-  for (const o of await foot(`odds?date=${day(0)}${tz}`, 3600)) {
+  fixtures.push(...await foot(`fixtures?date=${day(1)}${tz}`, 3600));
+  const odds = new Map(), pages = Math.max(1, Number(process.env.ODDS_PAGES) || 5);
+  for (const d of [0, 1]) for (let page = 1; page <= pages; page++) {
+    let list;
+    await new Promise(f => setTimeout(f, 6500)); // 10 requêtes par minute en offre gratuite
+    try { list = await foot(`odds?date=${day(d)}${tz}&page=${page}`, 3600); } catch { break; }
+    for (const o of list) {
     const bets = o.bookmakers[0]?.bets || [], v = (id, name) => Number(bets.find(b => b.id === id)?.values.find(x => x.value === name)?.odd) || null;
     const all = { 1: v(1, 'Home'), X: v(1, 'Draw'), 2: v(1, 'Away'), '+2.5': v(5, 'Over 2.5'), '-2.5': v(5, 'Under 2.5'), 'BTTS oui': v(8, 'Yes'), 'BTTS non': v(8, 'No') };
     if (all[1] && all.X && all[2]) odds.set(o.fixture.id, Object.fromEntries(Object.entries(all).filter(e => e[1])));
+    }
+    if (list.length < 10) break;
   }
   const rows = fixtures.map(f => ({ ext: f.fixture.id, league: f.league.name, home: f.teams.home.name, away: f.teams.away.name,
     starts: f.fixture.date, odds: odds.has(f.fixture.id) ? { ...odds.get(f.fixture.id), hl: f.teams.home.logo, al: f.teams.away.logo } : null, sh: f.score.fulltime.home, sa: f.score.fulltime.away,
@@ -98,8 +113,9 @@ async function syncFoot() {
   const r = await fetch(SB + '/rest/v1/rpc/mb_foot_sync', { method: 'POST',
     headers: { apikey: SERVICE, Authorization: 'Bearer ' + SERVICE, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_rows: rows }) });
   if (!r.ok) throw new Error('Supabase ' + r.status);
+  Object.assign(status, { last: new Date().toISOString(), error: null, fixtures: rows.length, odds: odds.size });
 }
 if (SERVICE && process.env.API_FOOTBALL_KEY) {
-  const run = () => syncFoot().catch(e => console.error('[sync]', e.message));
-  run(); setInterval(run, Math.max(600, Number(process.env.FOOT_SYNC) || 7200) * 1000);
+  const run = () => syncFoot().catch(e => { status.error ||= e.message; console.error('[sync]', e.message); });
+  run(); setInterval(run, Math.max(600, Number(process.env.FOOT_SYNC) || 10800) * 1000);
 } else console.warn('[sync] désactivé : SUPABASE_SERVICE_ROLE_KEY ou API_FOOTBALL_KEY manquante');
