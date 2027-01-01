@@ -17,6 +17,16 @@ const nav = document.createElement('div'); nav.id = 'families';
 const search = document.getElementById('search'), none = search.nextElementSibling;
 none.after(nav);
 const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const ABOUT = {
+  AviaD:'L’avion monte', JetAv:'Le jet accélère', SkyMe:'Saut en parachute', OriZ:'La soucoupe s’élève', ProteX:'Sous le bouclier', SpliX:'La spirale', Rocketa:'La fusée décolle', Balona:'Le ballon gonfle', Helika:'L’hélicoptère', Kintana:'L’étoile filante',
+  Roulette:'Un seul zéro', 'Roulette Américaine':'Zéro et double zéro', 'Roue de la Fortune':'Faites tourner', Keno:'80 numéros', Loto:'Vos numéros', Bingo:'Remplissez la grille',
+  Baccarat:'Joueur ou banque', 'Poker 3 cartes':'Trois cartes', 'Dragon Tiger':'La carte la plus haute', 'Andar Bahar':'Quel côté ?', HiLo:'Plus haut ou plus bas',
+  'Dés':'Sous le seuil', 'Sic Bo':'Trois dés', Craps:'Le lancer décide', 'Slots 3 rouleaux':'Classique', 'Slots 5 rouleaux':'Cinq rouleaux',
+  Grattage:'Grattez et découvrez', 'Pile ou Face':'Une pièce, deux côtés', Mines:'Évitez les bombes', Plinko:'La bille descend' };
+for (const c of cards) if (ABOUT[name(c)]) { const d = document.createElement('em'); d.textContent = ABOUT[name(c)]; c.append(d); }
+// Un jeu absent des familles reste visible.
+const known = new Set(FAMILIES.flatMap(f => f[4])), rest = cards.map(name).filter(n => !known.has(n));
+if (rest.length) FAMILIES.push(['autres', '➕', 'Autres jeux', 'Aussi disponibles', rest]);
 const groups = []; let chosen = '';
 const filter = () => {
   const q = plain(search.value.trim()); let total = 0;
@@ -48,12 +58,14 @@ for (const [id, icon, title, sub, list] of FAMILIES) {
 filter();
 const css = document.createElement('style');
 css.textContent = `
-#families{display:flex;gap:6px;overflow-x:auto;padding:8px 0}#families button{flex:none;white-space:nowrap;border:1px solid #f2b63d55;border-radius:99px}#families button.on{background:#f2b63d;color:#22110c;font-weight:700}
-#lobby h3{display:flex;align-items:center;gap:10px;margin:18px 0 0;padding:10px 12px;border-radius:14px 14px 0 0;scroll-margin-top:64px;border:1px solid var(--f);border-bottom:0;background:linear-gradient(90deg,color-mix(in srgb,var(--f) 35%,#12162a),#12162a)}
-#lobby h3 i{font-style:normal;font-size:24px}#lobby h3 span{flex:1;font-size:17px}#lobby h3 small{display:block;font-size:11px;font-weight:400;color:#c3c9e6}#lobby h3 em{font-style:normal;font-size:12px;color:#c3c9e6}
-#lobby h3+.cards{padding:10px;margin:0;border:1px solid var(--f);border-top:0;border-radius:0 0 14px 14px;background:#0e1122;grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}
-#lobby h3[hidden],#lobby .cards[hidden]{display:none}
-#lobby .card>span{width:48px!important;height:48px!important;font-size:28px!important;border-radius:14px!important}#lobby .card svg{width:48px;height:48px}
+#families{position:sticky;top:66px;z-index:4;display:flex;gap:8px;overflow-x:auto;padding:10px 0;margin-bottom:4px;background:#0b0e1df5;scrollbar-width:none}#families button{flex:none;white-space:nowrap;padding:9px 16px;border:1px solid #f2b63d40;border-radius:99px;background:#12162a}#families button.on{background:linear-gradient(135deg,#ffe29a,#f2b63d);color:#1b1204;font-weight:800}
+#lobby h3{display:flex;align-items:center;gap:12px;margin:34px 2px 14px;padding:0 0 12px;border-bottom:1px solid color-mix(in srgb,var(--f,#f2b63d) 55%,transparent)}
+#lobby h3 i{font-style:normal;font-size:22px;width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:color-mix(in srgb,var(--f,#f2b63d) 28%,#0e1122)}#lobby h3 span{flex:1;font-size:19px}#lobby h3 small{display:block;font-size:12px;font-weight:400;color:#9aa3c7}#lobby h3 em{font-style:normal;font-size:12px;color:#c3c9e6;padding:3px 11px;border-radius:99px;background:#ffffff0d}
+#lobby h3+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:0;padding:0}
+#lobby h3[hidden],#lobby .cards[hidden],#lobby .card[hidden]{display:none}
+#lobby .cards .card{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;width:auto;padding:20px 10px 16px;border-radius:22px;border:1px solid #ffffff14;background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--f,#f2b63d) 30%,#171c36),#0e1123 72%);box-shadow:0 12px 24px #0007}
+#lobby .cards .card>span{width:68px!important;height:68px!important;font-size:36px!important;border-radius:20px!important}#lobby .cards .card canvas,#lobby .cards .card svg{width:68px;height:68px}
+#lobby .cards .card b{font-size:14px;color:#fff;line-height:1.25}#lobby .cards .card small{display:none}#lobby .card>em{font-style:normal;font-size:11.5px;color:#9aa3c7;line-height:1.35}
 #f-crash,[data-f=crash]{--f:#7c4dff}#f-roulette,[data-f=roulette]{--f:#d0354d}#f-tirage,[data-f=tirage]{--f:#d9a23c}#f-cartes,[data-f=cartes]{--f:#1f9d61}#f-des,[data-f=des]{--f:#2f86d6}#f-slots,[data-f=slots]{--f:#c93f98}#f-instant,[data-f=instant]{--f:#18a6a0}`;
 document.head.append(css);
 })();

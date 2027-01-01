@@ -92,7 +92,7 @@ function settings(key) {
     part('Règles et pourcentages', `<p>${crash ? 'Misez avant le départ et encaissez avant la chute : gain = mise × coefficient. ' : ''}${HOW[key]}</p>${odds}`) +
     part('Mises et limites', '<div class="cells"><div><small>Mise minimale</small><b>100 MGA</b></div><div><small>Mise maximale</small><b>500 000 MGA</b></div></div>') +
     part('Jeu responsable', '<p>Réservé aux 18 ans et plus. Fixez un budget avant de jouer.</p><p>Ne jouez jamais pour récupérer une perte, et faites des pauses.</p>') +
-    part('Aide et contact', '<p>Pour toute question sur un ticket, un dépôt ou un retrait :</p><p><a href="mailto:madbet.mg@gmail.com">madbet.mg@gmail.com</a></p>') +
+    part('Aide et contact', '<p>Pour toute question sur un ticket, un dépôt ou un retrait :</p><p><a href="mailto:adminmadbetmg@gmail.com">adminmadbetmg@gmail.com</a></p>') +
     part('Déconnexion et sortie', `<p>${crash ? 'Une mise acceptée reste en jeu si vous quittez. Sans retrait automatique atteint, elle est perdue à la chute.' : 'Le résultat est fixé à l’achat, même si l’affichage est coupé.'}</p>`) +
     part('Provably Fair', fair) + part('Animations et son', '<div class="acts"><button type="button" id="o-anim"></button><button type="button" id="o-snd"></button><button type="button" id="o-mus"></button></div>') +
     '<form method="dialog"><button class="gold">Fermer</button></form>';
