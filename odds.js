@@ -96,14 +96,17 @@ module.exports = ({ env = process.env, status = {}, fetcher = fetch, now = () =>
       teams: { home: team(m.home), away: team(m.away) }, goals: { home: m.sh, away: m.sa }, score: { fulltime: { home: m.sh, away: m.sa } }, odds };
   }
   let running = null;
-  async function board() {
+  async function board(wait) {
     running ||= refresh().finally(() => { running = null; });
-    await running;
+    // Les données déjà reçues partent tout de suite ; l'actualisation continue en arrière-plan.
+    if (!matches.size) await running; else running.catch(() => {});
     return [...matches.values()].map(fixture).sort((a, b) => a.fixture.date.localeCompare(b.fixture.date));
   }
   // Lignes attendues par mb_foot_sync.
   async function rows() {
-    await board();
+    await board(true);
+    // Données déjà en mémoire : on répond tout de suite, l'actualisation continue derrière.
+    if (wait || !matches.size) await running; else running.catch(() => {});
     status.last = new Date(now()).toISOString();
     return [...matches.values()].map(m => ({ ext: toId(m.id), league: NAMES[m.league] || m.league, home: m.home, away: m.away, starts: m.starts,
       odds: m.odds && Date.parse(m.starts) > now() ? m.odds : null, sh: m.sh, sa: m.sa, done: m.done, void: false }));

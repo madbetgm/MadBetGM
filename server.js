@@ -115,8 +115,14 @@ http.createServer(async (req, res) => {
       if (url.pathname.startsWith('/api/') || url.pathname.includes('.')) return json(404, { error: 'Introuvable' });
       file = path.join(root, 'index.html');
     }
-    res.writeHead(200, { 'Content-Type': (types[file.split('.').pop()] || 'application/octet-stream') + (/\.(png|webp)$/.test(file) ? '' : '; charset=utf-8') });
-    res.end(fs.readFileSync(file));
+    const image = /\.(png|webp|svg)$/.test(file), info = fs.statSync(file), tag = `W/"${info.size}-${Math.round(info.mtimeMs)}"`;
+    const head = { 'Content-Type': (types[file.split('.').pop()] || 'application/octet-stream') + (/\.(png|webp)$/.test(file) ? '' : '; charset=utf-8'),
+      'Cache-Control': image ? 'public, max-age=3600' : 'no-cache', ETag: tag, Vary: 'Accept-Encoding' };
+    if (req.headers['if-none-match'] === tag) { res.writeHead(304, head); return res.end(); }
+    let body = fs.readFileSync(file);
+    if (!/\.(png|webp)$/.test(file) && /gzip/.test(req.headers['accept-encoding'] || '')) { body = require('node:zlib').gzipSync(body); head['Content-Encoding'] = 'gzip'; }
+    res.writeHead(200, head);
+    res.end(body);
   } catch (e) { json(502, { error: e.message }); }
 }).listen(process.env.PORT || 3000);
 
