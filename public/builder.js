@@ -14,31 +14,48 @@ const openList=async()=>{const r=await sb.rpc('mb_sport_list',{p_kind:'foot'});c
 const qb=(id,k,o)=>`<button data-a="${session?`pick:${Number(id)}:${k}`:'go:in'}" class="${slip.get(String(id))?.pick===k?'gold':''}"><small>${short(k)}</small><b>${Number(o).toFixed(2)}</b></button>`;
 // Seules les cotes reçues du fournisseur sont affichées sur les cartes.
 const realKeys=o=>['+','-'].flatMap(x=>N.map(n=>x+n+'.5')).filter(k=>o[k]&&!k.endsWith('2.5'));
+const TZ={timeZone:'Indian/Antananarivo'};
+const dateOf=d=>new Date(d).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',...TZ});
+// Le fournisseur ne donne pas la minute de jeu : on affiche le temps écoulé depuis le coup d’envoi prévu.
+const clock=f=>{const s=f.fixture.status.short;return s==='NS'?dateOf(f.fixture.date):s==='FT'?'Terminé · '+dateOf(f.fixture.date):s==='LIVE'?`<em class="on">● En cours depuis ${Math.max(0,Math.floor((Date.now()-Date.parse(f.fixture.date))/60000))} min</em>`:'Résultat en attente'};
+const teamLine=(n,l,g)=>`<div class="mx-team">${logoOf(l,n)}<b>${E(n)}</b><strong>${g??''}</strong></div>`;
+const detailBtn=f=>f?`<button data-a="${session?'match:'+Number(f.fixture.id):'go:in'}">Détails</button>`:'';
+match=f=>`<article class="mx"><header><time>${clock(f)}</time><span>${E(f.league.name)}</span></header>${['home','away'].map(k=>teamLine(f.teams[k].name,f.teams[k].logo,f.goals[k])).join('')}${f.fixture.status.short==='NS'&&f.odds?`<div class="mx-o">${['1','X','2'].map(k=>`<span><small>${short(k)}</small><b>${Number(f.odds[k]).toFixed(2)}</b></span>`).join('')}</div>`:''}<footer>${detailBtn(f)}</footer></article>`;
 function matchCard({m,f}){
- const o=m?.odds||f?.odds||{},home=m?m.home:f.teams.home.name,away=m?m.away:f.teams.away.name,at=new Date(m?m.starts:f.fixture.date),tz={timeZone:'Indian/Antananarivo'};
- const row=(title,ks,cls='')=>{const a=ks.filter(k=>o[k]);return a.length?`<div class="mx-t">${title}</div><div class="mx-o ${cls}">${a.map(k=>m?qb(m.id,k,o[k]):`<button data-a="${session?'closed-odds':'go:in'}"><small>${short(k)}</small><b>${Number(o[k]).toFixed(2)}</b></button>`).join('')}</div>`:''};
- const extra=row('Autres totaux de buts',realKeys(o),'two')+row('Les deux équipes marquent',['BTTS oui','BTTS non'],'two'),key='mx-'+(m?.id??f.fixture.id);
- return `<article class="mx"><header><span>${E(m?m.league:f.league.name)}</span><time>${at.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',...tz})}</time></header>
- <div class="mx-vs">${[[home,o.hl||f?.teams.home.logo],[away,o.al||f?.teams.away.logo]].map(([n,l])=>`<div>${logoOf(l,n)}<b>${E(n)}</b></div>`).join('<i>VS</i>')}</div>
- ${row('Résultat du match',['1','X','2'])||'<p class="mx-none">Cotes pas encore publiées par le fournisseur.</p>'}${row('Total de buts',['+2.5','-2.5'],'two')}
- ${extra?`<details data-k="${key}" ${opened.has(key)?'open':''}><summary>Plus de cotes réelles</summary>${extra}</details>`:''}
- <footer>${f?`<button data-a="${session?'match:'+Number(f.fixture.id):'go:in'}">Détails</button>`:''}${m?`<button class="gold" data-b="open:${Number(m.id)}">BetMG Builder</button>`:''}</footer></article>`}
+ const o=m?.odds||f?.odds||{},home=m?m.home:f.teams.home.name,away=m?m.away:f.teams.away.name;
+ const odds=(ks,cls='')=>{const a=ks.filter(k=>o[k]);return a.length?`<div class="mx-o ${cls}">${a.map(k=>m?qb(m.id,k,o[k]):`<button data-a="${session?'closed-odds':'go:in'}"><small>${short(k)}</small><b>${Number(o[k]).toFixed(2)}</b></button>`).join('')}</div>`:''};
+ const extra=odds(['+2.5','-2.5'],'two')+odds(realKeys(o),'two')+odds(['BTTS oui','BTTS non'],'two'),key='mx-'+(m?.id??f.fixture.id);
+ return `<article class="mx"><header><time>${dateOf(m?m.starts:f.fixture.date)}</time><span>${E(m?m.league:f.league.name)}</span></header>
+ ${teamLine(home,o.hl||f?.teams.home.logo)}${teamLine(away,o.al||f?.teams.away.logo)}
+ ${odds(['1','X','2'])||'<p class="mx-none">Cotes pas encore publiées.</p>'}
+ ${extra?`<details data-k="${key}" ${opened.has(key)?'open':''}><summary>Plus de cotes</summary>${extra}</details>`:''}
+ <footer>${detailBtn(f)}${m?`<button class="go" data-b="open:${Number(m.id)}">BetMG Builder</button>`:''}</footer></article>`}
+// Pronostic : le choix le plus probable d’après les cotes 1X2 réelles, marge retirée.
+function pronos(open,coming){
+ const db=uniq(open),all=[...db.map(m=>({m,o:m.odds,h:m.home,a:m.away,at:m.starts})),...coming.filter(f=>f.odds&&!db.some(m=>sameMatch(m,f))).map(f=>({o:f.odds,h:f.teams.home.name,a:f.teams.away.name,at:f.fixture.date}))]
+  .filter(x=>x.o?.['1']&&x.o.X&&x.o['2']&&Date.parse(x.at)>Date.now()).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)).slice(0,6);
+ const rows=all.map(x=>{const inv=['1','X','2'].map(k=>1/x.o[k]),i=inv.indexOf(Math.max(...inv)),k=['1','X','2'][i],p=Math.round(inv[i]/(inv[0]+inv[1]+inv[2])*100);
+  return `<button class="pr ${x.m&&slip.get(String(x.m.id))?.pick===k?'gold':''}" data-a="${!session?'go:in':x.m?`pick:${Number(x.m.id)}:${k}`:'closed-odds'}"><span><small>${dateOf(x.at)}</small><b>${E(x.h)} – ${E(x.a)}</b><small>${E(k==='X'?'Match nul':'Victoire '+(k==='1'?x.h:x.a))} · ${p} %</small></span><strong>${Number(x.o[k]).toFixed(2)}</strong></button>`}).join('');
+ return '<h2>Pronostics</h2>'+(rows?rows+'<p class="mx-none">Estimations tirées des cotes, sans garantie de gain.</p>':empty('Les pronostics s’affichent dès que des cotes sont publiées.'))}
 let league='';
-function board(open,coming=[],error='',title='Matchs à venir'){
+function board(open,coming=[],error='',title='Matchs à venir',live=[]){
  const now=Date.now(),db=uniq(open).filter(m=>Date.parse(m.starts)>now),api=coming.filter(f=>Date.parse(f.fixture.date)>now);
  const all=[...db.map(m=>({m,f:api.find(f=>sameMatch(m,f)),at:m.starts,l:m.league})),...api.filter(f=>!db.some(m=>sameMatch(m,f))).map(f=>({f,at:f.fixture.date,l:f.league.name}))].sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
  const leagues=[...new Set(all.map(x=>x.l))];if(!leagues.includes(league))league='';
  let day='';const list=all.filter(x=>!league||x.l===league).slice(0,40).map(x=>{const d=new Date(x.at).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',timeZone:'Indian/Antananarivo'}),h=d!==day?`<h3 class="mx-day">${day=d}</h3>`:'';return h+matchCard(x)}).join('');
- return `<h2>${title}</h2>`+(leagues.length>1?`<div class="chips">${['',...leagues].map(l=>`<button data-b="lg:${E(l)}" class="${league===l?'gold':''}">${E(l||'Tous')}</button>`).join('')}</div>`:'')+(list||empty(error||'Aucun match annoncé pour le moment.'))}
-const upcoming=()=>get('/api/upcoming').catch(()=>[]);
-async function builderPage(){const[open,next]=await Promise.all([openList(),upcoming()]);
- return `<header class="bh"><h1>BetMG Builder</h1><p>Réunissez jusqu’à 10 choix d’un même match en une seule cote.</p></header>`+board(open,next,'','Choisissez votre match')}
+ return `<h2>${title}</h2>`+live.filter(f=>!league||f.league.name===league).map(match).join('')+(leagues.length>1?`<div class="chips">${['',...leagues].map(l=>`<button data-b="lg:${E(l)}" class="${league===l?'gold':''}">${E(l||'Tous')}</button>`).join('')}</div>`:'')+(list||(live.length?'':empty(error||'Aucun match annoncé pour le moment.')))}
+let feed={at:0,data:null};
+async function feeds(){if(Date.now()-feed.at<25000)return feed.data;
+ const data=await Promise.all([get('/api/upcoming').catch(e=>Object.assign([],{error:e.message})),get('/api/live').catch(()=>[])]);
+ if(!data[0].error)feed={at:Date.now(),data};return data}
+async function builderPage(){const[open,[next,now]]=await Promise.all([openList(),feeds()]);
+ return `<header class="bh"><h1>BetMG Builder</h1><p>Réunissez jusqu’à 10 choix d’un même match en une seule cote.</p></header>`+board(open,next,'','Choisissez votre match',now)}
 pages.builder=builderPage;
 I.builder='M4 5h16v4a3 3 0 000 6v4H4v-4a3 3 0 000-6zM12 9v6M9 12h6';
 const plainSport=sport;
 sport=async kind=>{if(kind!=='foot')return plainSport(kind);
- const[d,next]=await Promise.all([sb.rpc('mb_sport_list',{p_kind:kind}).then(ok),upcoming()]);d.open.forEach(m=>matches.set(String(m.id),m));
- return board(d.open,next)+(d.results.length?'<h2>Résultats</h2>'+card(uniq(d.results).map(r=>`<div class="line row"><span>${E(r.home)} – ${E(r.away)}</span><b>${Number(r.sh)} : ${Number(r.sa)}</b></div>`).join('')):'')};
+ const[d,[next,now]]=await Promise.all([sb.rpc('mb_sport_list',{p_kind:kind}).then(ok),feeds()]);d.open.forEach(m=>matches.set(String(m.id),m));
+ return board(d.open,next,next.error,'Matchs',now)+(d.results.length?'<h2>Résultats</h2>'+(uniq(d.results).map(r=>`<div class="line row"><span>${E(r.home)} – ${E(r.away)}</span><b>${Number(r.sh)} : ${Number(r.sa)}</b></div>`).join('')):'')};
 function drawBuilder(extra=''){const m=BB.m,y=dlg.scrollTop;
  popup(`<h2>${E(m.home)} – ${E(m.away)}</h2><small>${E(m.league)} · ${E(when(m.starts))}</small>${extra||BB.extra||''}`+'<p class="mx-key"><u></u> Cote réelle du fournisseur. Les autres sont calculées par MadBetMG à partir de celles-ci.</p>'+MARKETS.map(([t,ks],i)=>{const a=ks.filter(k=>BB.odds[k]);return a.length?`<details class="comp" data-g="${i}" ${BB.shown.has(i)?'open':''}><summary><b>${t}</b></summary><div class="mk">${a.map(k=>`<button data-b="sel:${k}" class="${BB.sel.has(k)?'gold':''}"><span>${m.odds[k]?'<u></u>':''}${short(k)}</span><b>${Number(BB.odds[k]).toFixed(2)}</b></button>`).join('')}</div></details>`:''}).join('')
  +`<div class="bbar"><small>${BB.sel.size?E(pickName([...BB.sel].join('&'))):'Choisissez vos paris'}</small><div class="row"><b class="g">${BB.sel.size?(BB.odd?'Cote '+BB.odd.toFixed(2):'…'):''}</b><button class="gold" data-b="add" ${BB.odd?'':'disabled'}>Ajouter au coupon</button></div></div>`);dlg.scrollTop=y}
@@ -72,15 +89,30 @@ async function fillPay(box){box.dataset.on=1;const uid=session?.user.id||'';
 new MutationObserver(()=>{const b=document.querySelector('#paybox:not([data-on])');if(b)fillPay(b)}).observe($('#app'),{childList:true,subtree:true});
 document.addEventListener('click',e=>{if(e.target.closest('[data-pay="none"]'))alert('Numéro indisponible pour le moment.')});
 document.head.insertAdjacentHTML('beforeend',`<style>
-.mx{margin:12px 0;border-radius:22px;overflow:hidden;border:1px solid #f4c76855;background:radial-gradient(120% 70% at 50% 0,#2b386c,#0e1226 72%);box-shadow:0 16px 34px #0009;padding:0 12px 12px}
-.mx header{display:flex;justify-content:space-between;gap:10px;margin:0 -12px;padding:10px 14px;background:linear-gradient(90deg,#4a3608,#171d39);font-size:12px;font-weight:700;color:#ffe29a}.mx time{color:#fff;font-size:15px}
-.mx-vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center;margin:16px 0}.mx-vs div{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}.mx-vs img,.mx-vs .ini{width:52px;height:52px;font-size:17px}.mx-vs i{font:italic 900 20px system-ui;color:var(--g)}
-.mx-t{font-size:12px;color:#aab3d6;margin:8px 0 2px}.mx-o{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.mx-o.two{grid-template-columns:1fr 1fr}.mx-o button{display:flex;flex-direction:column;align-items:center;margin:0;padding:9px 4px;background:#070a17b3}.mx-o b{font-size:18px;font-variant-numeric:tabular-nums}.mx-o small{font-size:11px}.mx-o .gold{background:linear-gradient(135deg,#fbe29b,#d9a23c)}.mx-o .gold small{color:#14100a}
-.mx summary{cursor:pointer;color:var(--g);font-size:13px;padding:10px 0 4px;text-align:center}.mx footer{display:flex;gap:8px;margin-top:10px}.mx footer button{flex:1;margin:0}.mx-none{font-size:13px;color:#9aa4c4;text-align:center}.mx-day{margin:20px 0 4px;font-size:14px;color:#c9d0ea;text-transform:capitalize}
+.mx{padding:12px 0;border-bottom:1px solid #ffffff2b}.mx header{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:#c3cbe6;margin-bottom:6px}.mx time{color:#ffe29a;font-weight:700}.mx time .on{font-style:normal;color:#54f0a8}
+.mx-team{display:flex;align-items:center;gap:8px;padding:2px 0;font-size:14px;color:#fff}.mx-team b{flex:1;min-width:0}.mx-team img,.mx-team .ini{width:20px;height:20px;font-size:9px}
+.mx-o{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}.mx-o.two{grid-template-columns:1fr 1fr}.mx-o>*{display:flex;justify-content:space-between;align-items:center;gap:4px;margin:0;padding:6px 8px;border-radius:8px;border:0;background:#ffffff12;font-size:13px}.mx-o small{font-size:11px;color:#c3cbe6}.mx-o .gold{background:linear-gradient(135deg,#fbe29b,#d9a23c)}.mx-o .gold small{color:#14100a}
+.mx summary{cursor:pointer;color:var(--g);font-size:12px;padding-top:6px}.mx footer{display:flex;justify-content:flex-end;gap:16px}.mx footer button{width:auto;margin:4px 0 0;padding:4px 0;border:0;background:none;font-size:12px;color:#c3cbe6}.mx footer .go{color:var(--g);font-weight:700}.mx-none{font-size:12px;color:#9aa4c4;margin-top:6px}.mx-day{margin:14px 0 0;font-size:13px;color:#fff;text-transform:capitalize}
+.pr{display:flex;align-items:center;gap:10px;text-align:left;margin:0;padding:10px 0;border:0;border-bottom:1px solid #ffffff2b;border-radius:0;background:none}.pr span{flex:1;min-width:0}.pr b,.pr small{display:block}.pr strong{font-size:18px;color:var(--g)}.pr.gold{padding-left:8px;padding-right:8px}.pr.gold :is(small,strong){color:#14100a}
+.combos{display:block}.combo{width:100%;margin:0;padding:12px 0;border:0!important;border-bottom:1px solid #ffffff2b!important;border-radius:0;background:none!important;box-shadow:none!important}
+.comp>summary{background:none;border:0;border-bottom:1px solid #ffffff2b;border-radius:0;padding:12px 0}
 .bh{margin:14px 0;padding:24px 18px;border-radius:24px;text-align:center;border:1px solid #f4c768;background:radial-gradient(circle at 50% 0,#5a430c,#10152b 75%)}.bh h1{margin:0;color:#ffe29a}.bh p{color:#d7dcf0;font-size:13px;margin-top:6px}
 .mk{display:grid;grid-template-columns:1fr 1fr;gap:6px}.mk button{display:flex;justify-content:space-between;gap:6px;margin:0;font-size:12px;text-align:left}.mk u,.mx-key u{display:inline-block;width:7px;height:7px;border-radius:50%;background:#54f0a8;margin-right:5px}.mx-key{font-size:12px;color:#9aa4c4;margin:8px 0}
 .bbar{position:sticky;bottom:-16px;background:var(--c);border-top:1px solid #8a6a2a;padding:10px 0}.bbar .row{justify-content:space-between;align-items:center}
 .oplogo{width:112px;height:64px;border-radius:14px;background:#fff!important;border:1px solid #f4c768;box-shadow:0 8px 18px #0007}.oplogo img{padding:3px;background:#fff}.oplogo img[src$="mvola.png"]{background:#ffd000;padding:0;object-fit:cover}
+body{background-attachment:scroll}html,body{overscroll-behavior-y:none}button,summary,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active{filter:brightness(1.35)}
+body:has(.site){padding-bottom:0}.site{margin-bottom:0;padding-bottom:0}.copy{margin-bottom:0;padding-bottom:96px}body:has(nav[hidden]) .copy{padding-bottom:24px}
+.about summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none}.about summary::-webkit-details-marker{display:none}.about summary h3{flex:1;font-size:17px}.about summary i{font-style:normal;font-size:28px;color:var(--g)}.about[open] summary i{rotate:90deg}
+.oplogo img[src$="mvola.png"]{object-fit:contain!important;padding:2px!important}.oplogo{font-size:0}
 #paybox{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.pm{display:block;width:100%;margin:0;padding:0;border:0;background:none}.pm .oplogo{display:grid;width:100%;height:76px}.pm:active .oplogo{transform:scale(.96)}
 .op .oplogo{width:112px;height:64px}.wiz .center>.oplogo{width:170px;height:96px}</style>`);
+// Réponse immédiate au toucher : l’onglet s’active et la dernière vue connue s’affiche pendant l’actualisation.
+const seen2=new Map(),viewKey=()=>[session?.user.id,tab,sub,foot].join('|');
+for(const name of ['home','live','builder','account']){const page=pages[name];pages[name]=async()=>{const key=viewKey(),html=await page();seen2.set(key,html);return html}}
+let shownKey='';const slowRender=render;
+render=async()=>{const key=viewKey();
+ if(session&&key!==shownKey&&['home','live','builder','account'].includes(tab)){shownKey=key;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.a==='tab:'+tab));
+  $('#app').innerHTML=(tab==='home'?head():'')+(seen2.get(key)||'<p class="mx-none center" role="status">Chargement…</p>');scrollTo(0,0)}
+ else shownKey=key;
+ await slowRender()};
 render();

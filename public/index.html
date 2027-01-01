@@ -69,7 +69,7 @@ const balance=async()=>ok(await sb.from('cash_wallets').select('balance').eq('us
 const STATUS={pending:'En attente',approved:'Validée',completed:'Terminée',rejected:'Refusée',cancelled:'Annulée',won:'Gagné',lost:'Perdu'};
 const item=(title,info,amount,s)=>card(`<div class="row"><div><b>${E(title)}</b><br><small>${E(info)}</small></div><div style="text-align:right"><b class="g">${ar(amount)}</b><br><small>${E(STATUS[s]||s||'')}</small></div></div>`);
 const oddsRow=f=>f.odds?`<div class="odds">${['1','X','2'].filter(k=>f.odds[k]).map(k=>`<button type="button" disabled><small>${k}</small><b>${Number(f.odds[k]).toFixed(2)}</b></button>`).join('')}</div>`:'';
-const match=f=>card(`<small class="g">${['1H','2H','HT','ET','P','BT','LIVE'].includes(f.fixture.status.short)?'● '+(f.fixture.status.elapsed?E(f.fixture.status.elapsed)+'′':'En direct'):when(f.fixture.date)} · ${E(f.league.name)}</small>${['home','away'].map(k=>`<div class="row"><span>${logoOf(f.teams[k].logo,f.teams[k].name)} ${E(f.teams[k].name)}</span><b>${f.goals[k]??'–'}</b></div>`).join('')}${oddsRow(f)}<button data-a="match:${Number(f.fixture.id)}">Détails du match</button>`);
+let match=f=>card(`<small class="g">${['1H','2H','HT','ET','P','BT','LIVE'].includes(f.fixture.status.short)?'● '+(f.fixture.status.elapsed?E(f.fixture.status.elapsed)+'′':'En direct'):when(f.fixture.date)} · ${E(f.league.name)}</small>${['home','away'].map(k=>`<div class="row"><span>${logoOf(f.teams[k].logo,f.teams[k].name)} ${E(f.teams[k].name)}</span><b>${f.goals[k]??'–'}</b></div>`).join('')}${oddsRow(f)}<button data-a="match:${Number(f.fixture.id)}">Détails du match</button>`);
 const fixtures=async(u,n)=>{try{const l=await get(u);return l.slice(0,n).map(match).join('')||empty('Aucun match pour le moment.')}catch(e){return empty(e.message)}};
 const I={home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',virtual:'M7 7h10a5 5 0 015 5l-1 5c-1 3-4 1-5-1H8c-1 2-4 4-5 1l-1-5a5 5 0 015-5zM7 10v4M5 12h4M16 11h.1M18 13h.1',live:'M12 2a10 10 0 100 20 10 10 0 000-20zM12 7l5 4-2 6H9l-2-6zM12 2v5M17 11l5-1M15 17l3 4M9 17l-3 4M7 11l-5-1',casino:'M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zM8 8h.1M16 8h.1M12 12h.1M8 16h.1M16 16h.1',account:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-8 15-8 16 0',ticket:'M3 7h18v3a2 2 0 000 4v3H3v-3a2 2 0 000-4zM14 7v10',card:'M3 6h18v12H3zM3 10h18'};I.dice=I.casino;
 const icon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[n]}"/></svg>`;
@@ -171,9 +171,10 @@ document.addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k)e.target
 document.addEventListener('change',e=>{if(e.target.id==='lvc'){lv.comp=e.target.value;render()}if(e.target.id==='lvq'){lv.q=e.target.value.trim();render()}});
 const pages={
 async home(){
- const d=(await sb.rpc('mb_home')).data||{winners:[]};
- const news=(await sb.from('mb_news').select('*').order('created_at',{ascending:false}).limit(4)).data||[];
- const open=uniq((await sb.rpc('mb_sport_list',{p_kind:'foot'})).data?.open);
+ const [rh,rn,rl,[next,now]]=await Promise.all([sb.rpc('mb_home'),sb.from('mb_news').select('*').order('created_at',{ascending:false}).limit(4),sb.rpc('mb_sport_list',{p_kind:'foot'}),feeds()]);
+  const d=rh.data||{winners:[]};
+ const news=rn.data||[];
+ const open=uniq(rl.data?.open);
  matches.clear();open.forEach(m=>matches.set(String(m.id),m));
  const odd=l=>+matches.get(String(l.id))?.odds?.[l.pick]||0;
  combos=(d.combos||[]).filter(c=>c.legs.every(odd)).map(c=>({legs:c.legs,n:c.n}));
@@ -186,14 +187,14 @@ async home(){
  const go=t=>session?'tab:'+t:'go:in';
  const quick=`<div class="quick">${[['coupon','🎫','Code coupon'],['promo','🎁','Promotions'],['combi','🧩','Combiné prêt'],['support','💬','Service client']].map(([k,i,l])=>`<button data-p="${k}"><span style="font-size:26px">${i}</span><b>${l}</b></button>`).join('')}</div>`;
  const games=`<h2>Jeux rapides</h2><div class="hs">${[['✈️','AviaD'],['🚀','Rocketa'],['🎱','Keno'],['🎡','Roulette'],['🎟️','Grattage'],['💣','Mines']].map(([i,t])=>`<button data-a="${go('casino')}"><i>${i}</i>${t}</button>`).join('')}</div>`;
- const [next,now]=await Promise.all([get('/api/upcoming').catch(e=>({error:e.message})),get('/api/live').catch(()=>[])]);
+ 
  const fx=f=>`<div class="fx"><small>${E(f.league.name)}</small>${['home','away'].map(k=>`<span>${logoOf(f.teams[k].logo,f.teams[k].name)}${E(f.teams[k].name)}<b>${f.goals[k]??''}</b></span>`).join('')}<em>${LIVE.includes(f.fixture.status.short)?'● '+(f.fixture.status.elapsed?E(f.fixture.status.elapsed)+'′':'En direct'):when(f.fixture.date)}</em></div>`;
-  const liveNow=uniq(now),coming=next.error?[]:uniq(next).filter(f=>!liveNow.some(l=>sameMatch(l,f)));
-  const foots=(liveNow.length?`<h2>En direct</h2><div class="card">${liveNow.slice(0,5).map(fx).join('')}</div>`:'')+board(open,coming,next.error);
+  const coming=next.error?[]:next;
+  const foots=board(open,coming,next.error,'Matchs',now);
  return quick+winnersTV(d.winners)
  +`<div class="pub">${reel(ads,ads.length*5)}</div>`
- +games+foots
- +'<h2>Top combinés populaires</h2>'+(list?`<div class="combos">${list}</div>`:empty('Aucun combiné populaire pour le moment. Il s’affiche dès que 2 parieurs choisissent le même.'))
+ +games+foots+pronos(open,coming)
+ +(list?`<h2>Top combinés populaires</h2><div class="combos">${list}</div>`:'')
  +guide+help
  +'<p style="text-align:center;margin-top:14px"><small>18 ans et plus. Jouez avec modération.</small></p>'},
 async oldhome(){return `<div class="card hero"><strong>Jouez à votre rythme</strong><small>Football, virtuel et casino en un seul compte</small>${btn('tab:virtual','Jouer au virtuel',1)}</div><div class="grid">${[['casino','Casino','Crash et instant win'],['live','Football','Direct et paris'],['virtual','Virtuel','10 compétitions'],['account','Compte','Dépôt, retrait, paris']].map(c=>`<button class="card tile" data-a="tab:${c[0]}">${icon(c[0])}<b>${c[1]}</b><small>${c[2]}</small></button>`).join('')}</div><h2>Comment jouer</h2>${card(['Faites un dépôt depuis Compte','Choisissez un jeu ou des cotes','Suivez vos tickets dans Mes paris'].map((t,i)=>`<div class="line"><b class="g">${i+1}</b> ${t}</div>`).join(''))}<h2>Paiements mobiles</h2>${card('<div class="row"><b>MVola</b><b>Orange Money</b><b>Airtel Money</b></div>')}<h2>Aide</h2>${card('<button data-p="support">💬 Contacter le service client</button><br><small>Fixez-vous un budget. Ne jouez jamais pour vous refaire. 18 ans et plus.</small>')}<h2>En direct</h2>${await fixtures('/api/live',3)}<h2>Matchs du jour</h2>${await fixtures('/api/today',8)}`},
@@ -268,7 +269,7 @@ let shownHome='';
 async function refreshHome(){if(tab!=='home'||document.hidden||dlg.open||document.activeElement?.dataset.odd)return;
  const n=run;try{const h=await pages.home();if(n!==run||h===shownHome||dlg.open||document.activeElement?.dataset.odd)return;
  const x=$('.combos')?.scrollLeft||0,y=scrollY;shownHome=h;$('#app').innerHTML=head()+h;if($('.combos'))$('.combos').scrollLeft=x;scrollTo(0,y)}catch{}}
-setInterval(refreshHome,15000);
+setInterval(refreshHome,30000);
 setInterval(checkAdmin,10000);
 $('#adn').onclick=()=>{$('#adn').hidden=true;dlg.open&&dlg.close();tab='admin';adm='demandes';render()};
 document.addEventListener('visibilitychange',refreshHome);
@@ -309,7 +310,7 @@ async function auth(){
 const FR={'Database error saving new user':'Ce numéro de téléphone est déjà utilisé.','Invalid login credentials':'E-mail ou mot de passe incorrect.','Email not confirmed':'Confirmez d’abord votre e-mail.','User already registered':'Un compte existe déjà avec cet e-mail.','Token has expired or is invalid':'Code expiré ou incorrect.','Failed to fetch':'Pas de connexion Internet.'};
 const fr=m=>FR[m]||(/[éèàêç’]|Numéro|Solde|Montant|Mise|Compte/.test(m)?m:'Une erreur est survenue. Réessayez.');
 const wait=ms=>new Promise(f=>setTimeout(f,ms));
-async function busy(text,job,min=800){const o=$('#ld');o.querySelector('span').textContent=text;o.hidden=false;try{await job()}finally{o.hidden=true}}
+async function busy(text,job){const o=$('#ld');o.querySelector('span').textContent=text;const t=setTimeout(()=>o.hidden=false,250);try{await job()}finally{clearTimeout(t);o.hidden=true}}
 // Félicitations : gains uniquement, jamais pour un pari perdu.
 const wins=[];let showing=null,checking=false;
 const memory={};
@@ -337,5 +338,5 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]'
 const giveToken=()=>location.origin!=='null'&&[frame,virt].forEach(f=>f.contentWindow?.postMessage({type:'crash-token',token:session?.access_token},location.origin));
 addEventListener('message',e=>{if(![frame.contentWindow,virt.contentWindow].includes(e.source)||e.origin!==location.origin)return;if(e.data?.type==='crash-ready')giveToken();if(e.data?.type==='mb-full'&&tab==='casino')document.body.classList.toggle('full',!!e.data.v);if(e.data?.type==='crash-exit'){tab='home';render()}});
 sb.auth.onAuthStateChange((ev,s)=>{const was=session?.user.id;session=s;giveToken();setTimeout(checkAdmin);if(ev==='PASSWORD_RECOVERY'){reset='new';setTimeout(render);return}if(s&&tab==='auth'){tab='home';if(pending){history.replaceState(null,'',pending);readPath();pending=null}}if(was!==s?.user.id||ev==='INITIAL_SESSION')setTimeout(render)});
-setInterval(()=>{if(session&&tab==='live'&&!dlg.open&&!document.hidden&&!['lvq','lvc'].includes(document.activeElement?.id))render()},30000);
+setInterval(()=>{if(session&&['live','builder'].includes(tab)&&!dlg.open&&!document.hidden&&!['lvq','lvc'].includes(document.activeElement?.id))render()},30000);
 </script><script src="/plus.js"></script><script src="/infos.js"></script><script src="/premium.js"></script><script src="/builder.js"></script></body></html>

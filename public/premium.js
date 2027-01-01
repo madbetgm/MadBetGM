@@ -45,13 +45,15 @@ function mountTV(box) {
     x.globalAlpha = 1;
   };
   let last = performance.now();
+  let seenBox = true, frameAt = 0;
+  new IntersectionObserver(e => seenBox = e[0].isIntersecting).observe(box);
   const loop = t => {
     if (!box.isConnected) return;
     const dt = Math.min(100, t - last); last = t;
-    if (!document.hidden) {
+    if (!document.hidden && seenBox) {
       if (!tv.paused && list.length) { tv.left -= dt; if (tv.left <= 0) { tv.i = (tv.i + 1) % list.length; tv.left = 6000; scene++; show(); } }
       bar.style.transform = `scaleX(${1 - tv.left / 6000})`;
-      if (motion && !tv.paused) draw(t);
+      if (motion && !tv.paused && seenBox && t - frameAt > 40) { frameAt = t; draw(t); }
     }
     requestAnimationFrame(loop);
   };
@@ -158,10 +160,10 @@ function playersPanel(players, act) {
 
 /* ---------- Pied de page et pages plein écran ---------- */
 const longDate = d => new Date(d).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'medium', timeZone: 'Indian/Antananarivo' });
-const updateLine = () => version ? `Dernière mise à jour : <b>${longDate(version.builtAt)}</b> (heure de Madagascar)${version.commit ? `, version ${E(version.commit)}` : ''}` : 'Date de mise à jour indisponible pour le moment.';
+const updateLine = () => version ? `Dernière mise à jour : <b>${longDate(version.builtAt)}</b> (heure de Madagascar), version <b>${E(version.number)}</b>` : 'Date de mise à jour indisponible pour le moment.';
 const GROUPS = [['Découvrir', ['apropos', 'demarrer', 'jeux', 'live']], ['Jouer', ['sport', 'coupon', 'paiements']], ['Vos droits et votre sécurité', ['responsable', 'conditions', 'confidentialite', 'mentions', 'contact']]];
 const siteFooter = () => `<footer class="site">
-<h3>Le football, le virtuel et le casino dans un seul compte</h3>
+<details class="about" data-k="about" ${opened.has('about') ? 'open' : ''}><summary><h3>Le football, le virtuel et le casino dans un seul compte</h3><i aria-hidden="true">›</i></summary>
 <p>MadBetMG est une plateforme de jeu pensée pour les joueurs de Madagascar. Vos montants sont en ariary. Vous déposez et retirez avec MVola, Orange Money ou Airtel Money, et chaque demande est vérifiée avant d’être validée.</p>
 <h4>Comment se déroule une partie</h4>
 <p>Vous choisissez un jeu ou des cotes, vous indiquez votre mise, puis vous confirmez. La mise et le résultat sont enregistrés par le serveur : vous les retrouvez à tout moment dans votre compte. Un ticket gagnant est crédité sur votre portefeuille après son règlement.</p>
@@ -177,7 +179,7 @@ const siteFooter = () => `<footer class="site">
 <p>Une question sur un ticket, un dépôt ou un retrait ? Écrivez au service client depuis l’application, par WhatsApp ou par e-mail, avec votre ID de compte, la date, le montant et la référence.</p>
 <h4>Jouer avec mesure</h4>
 <p>Le jeu est un divertissement payant, pas un revenu. Fixez une somme et une durée avant de commencer, ne cherchez pas à vous refaire et arrêtez-vous quand le plaisir s’en va. L’accès est strictement réservé aux personnes de 18 ans et plus.</p>
-${GROUPS.map(([t, ids]) => `<h4>${t}</h4><div class="links">${ids.map(id => `<button type="button" data-info="${id}"><span><b>${INFOS[id][0]}</b><small>${INFOS[id][1]}</small></span><i>›</i></button>`).join('')}</div>`).join('')}
+${GROUPS.map(([t, ids]) => `<h4>${t}</h4><div class="links">${ids.map(id => `<button type="button" data-info="${id}"><span><b>${INFOS[id][0]}</b><small>${INFOS[id][1]}</small></span><i>›</i></button>`).join('')}</div>`).join('')}</details>
 <h4>Paiements mobiles</h4><div id="paybox"></div>
 <div class="ver"><p>${updateLine()}</p></div>
 <div class="legal"><img src="/brand/logo.svg" alt="MadBetMG">
