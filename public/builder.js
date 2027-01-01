@@ -17,7 +17,7 @@ const realKeys=o=>['+','-'].flatMap(x=>N.map(n=>x+n+'.5')).filter(k=>o[k]&&!k.en
 const TZ={timeZone:'Indian/Antananarivo'};
 const dateOf=d=>new Date(d).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',...TZ});
 // Le fournisseur ne donne pas la minute de jeu : on affiche le temps écoulé depuis le coup d’envoi prévu.
-const clock=f=>{const s=f.fixture.status.short;return s==='NS'?dateOf(f.fixture.date):s==='FT'?'Terminé · '+dateOf(f.fixture.date):s==='LIVE'?`<em class="on">● En cours depuis ${Math.max(0,Math.floor((Date.now()-Date.parse(f.fixture.date))/60000))} min</em>`:'Résultat en attente'};
+const clock=f=>{const s=f.fixture.status.short;return s==='NS'?dateOf(f.fixture.date):s==='FT'?'Terminé · '+dateOf(f.fixture.date):s==='LIVE'?`<em class="on">● En direct, coup d’envoi ${new Date(f.fixture.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',...TZ})} (il y a ${Math.max(0,Math.floor((Date.now()-Date.parse(f.fixture.date))/60000))} min)</em>`:'Résultat en attente'};
 const teamLine=(n,l,g)=>`<div class="mx-team">${logoOf(l,n)}<b>${E(n)}</b><strong>${g??''}</strong></div>`;
 const detailBtn=f=>f?`<button data-a="${session?'match:'+Number(f.fixture.id):'go:in'}">Détails</button>`:'';
 match=f=>`<article class="mx"><header><time>${clock(f)}</time><span>${E(f.league.name)}</span></header>${['home','away'].map(k=>teamLine(f.teams[k].name,f.teams[k].logo,f.goals[k])).join('')}${f.fixture.status.short==='NS'&&f.odds?`<div class="mx-o">${['1','X','2'].map(k=>`<span><small>${short(k)}</small><b>${Number(f.odds[k]).toFixed(2)}</b></span>`).join('')}</div>`:''}<footer>${detailBtn(f)}</footer></article>`;
@@ -87,6 +87,21 @@ async function fillPay(box){box.dataset.on=1;const uid=session?.user.id||'';
   return m?`<a class="pm" href="tel:${E(String(m.number).replace(/[^\d+]/g,''))}" aria-label="Appeler ${PAY[k]}">${opLogo(k)}</a>`
   :`<button type="button" class="pm" aria-label="${PAY[k]}" ${uid?'data-pay="none"':'data-a="go:in"'}>${opLogo(k)}</button>`}).join('')}
 new MutationObserver(()=>{const b=document.querySelector('#paybox:not([data-on])');if(b)fillPay(b)}).observe($('#app'),{childList:true,subtree:true});
+let promo={uid:'',at:0,p:null,error:''};
+async function fillPromo(box){box.dataset.on=1;const uid=session?.user.id||'';
+ if(!uid)return box.innerHTML='<button type="button" class="promo" data-a="go:up"><b>🎁 Promotion de bienvenue</b><small>Connectez-vous pour voir l’offre du moment</small></button>';
+ if(promo.uid!==uid||Date.now()-promo.at>60000){const r=await sb.rpc('mb_promo_get');promo={uid,at:Date.now(),p:r.data,error:r.error?.message||''}}
+ const p=promo.p;
+ box.innerHTML=p?.bonus?`<button type="button" class="promo" data-p="promo"><b>🎁 Bonus de bienvenue : ${ar(p.bonus)}</b><small>${p.got?'Bonus déjà reçu':p.first?'Premier dépôt de plus de '+ar(p.min):'Réservé au premier dépôt'}</small></button>`
+ :isAdmin?`<button type="button" class="promo" data-promo="on"><b>🎁 Activer la promotion</b><small>${promo.error?E(promo.error):'Bonus 1 000 Ar, premier dépôt de plus de 5 000 Ar'}</small></button>`:''}
+const watchPromo=()=>{const b=document.querySelector('#promobox:not([data-on])');if(b)fillPromo(b)};
+new MutationObserver(watchPromo).observe($('#app'),{childList:true,subtree:true});
+document.addEventListener('click',async e=>{if(!e.target.closest('[data-promo]'))return;
+ const r=await sb.rpc('mb_promo_set',{p_min:5000,p_bonus:1000});
+ if(r.error)return alert('Activation impossible : '+r.error.message);
+ promo.at=0;const b=$('#promobox');if(b)await fillPromo(b);alert('Promotion activée.')});
+// Après un changement dans la fenêtre Promotions, l’accueil relit l’offre.
+dlg.addEventListener('close',()=>{promo.at=0;const b=$('#promobox');if(b)fillPromo(b)});
 document.addEventListener('click',e=>{if(e.target.closest('[data-pay="none"]'))alert('Numéro indisponible pour le moment.')});
 document.head.insertAdjacentHTML('beforeend',`<style>
 .mx{padding:12px 0;border-bottom:1px solid #ffffff2b}.mx header{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:#c3cbe6;margin-bottom:6px}.mx time{color:#ffe29a;font-weight:700}.mx time .on{font-style:normal;color:#54f0a8}
@@ -95,6 +110,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .mx summary{cursor:pointer;color:var(--g);font-size:12px;padding-top:6px}.mx footer{display:flex;justify-content:flex-end;gap:16px}.mx footer button{width:auto;margin:4px 0 0;padding:4px 0;border:0;background:none;font-size:12px;color:#c3cbe6}.mx footer .go{color:var(--g);font-weight:700}.mx-none{font-size:12px;color:#9aa4c4;margin-top:6px}.mx-day{margin:14px 0 0;font-size:13px;color:#fff;text-transform:capitalize}
 .pr{display:flex;align-items:center;gap:10px;text-align:left;margin:0;padding:10px 0;border:0;border-bottom:1px solid #ffffff2b;border-radius:0;background:none}.pr span{flex:1;min-width:0}.pr b,.pr small{display:block}.pr strong{font-size:18px;color:var(--g)}.pr.gold{padding-left:8px;padding-right:8px}.pr.gold :is(small,strong){color:#14100a}
 .combos{display:block}.combo{width:100%;margin:0;padding:12px 0;border:0!important;border-bottom:1px solid #ffffff2b!important;border-radius:0;background:none!important;box-shadow:none!important}
+.promo{display:block;margin:10px 0;padding:14px;text-align:left;border:1px solid #f4c768;background:linear-gradient(110deg,#5a430c,#1b2340)}.promo b,.promo small{display:block}.promo b{color:#ffe29a;font-size:16px}.promo small{color:#e6e9f7}
 .comp>summary{background:none;border:0;border-bottom:1px solid #ffffff2b;border-radius:0;padding:12px 0}
 .bh{margin:14px 0;padding:24px 18px;border-radius:24px;text-align:center;border:1px solid #f4c768;background:radial-gradient(circle at 50% 0,#5a430c,#10152b 75%)}.bh h1{margin:0;color:#ffe29a}.bh p{color:#d7dcf0;font-size:13px;margin-top:6px}
 .mk{display:grid;grid-template-columns:1fr 1fr;gap:6px}.mk button{display:flex;justify-content:space-between;gap:6px;margin:0;font-size:12px;text-align:left}.mk u,.mx-key u{display:inline-block;width:7px;height:7px;border-radius:50%;background:#54f0a8;margin-right:5px}.mx-key{font-size:12px;color:#9aa4c4;margin:8px 0}

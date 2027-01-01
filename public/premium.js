@@ -10,7 +10,7 @@ function winnersTV(list) {
 }
 function mountTV(box) {
   box.dataset.on = 1;
-  const list = JSON.parse(box.dataset.w);
+  const list = JSON.parse(box.dataset.w).sort((a, b) => b.payout - a.payout).filter((w, i, all) => all.findIndex(o => o.num === w.num) === i).slice(0, 5);
   box.innerHTML = `<div class="tv-screen"><canvas aria-hidden="true"></canvas><div class="tv-top"><span class="rec">Replay</span><span>Gagnants des 7 derniers jours</span></div><div class="tv-body"></div><div class="tv-bar"><i></i></div></div><div class="tv-ctl"><button type="button" class="tv-play"></button><div class="tv-list">${list.map((w, i) => `<button type="button" data-i="${i}">Top ${i + 1}</button>`).join('')}</div></div>`;
   const cv = box.querySelector('canvas'), x = cv.getContext('2d'), body = box.querySelector('.tv-body'), bar = box.querySelector('.tv-bar i'), play = box.querySelector('.tv-play');
   let scene = 0;
@@ -160,7 +160,7 @@ function playersPanel(players, act) {
 
 /* ---------- Pied de page et pages plein écran ---------- */
 const longDate = d => new Date(d).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'medium', timeZone: 'Indian/Antananarivo' });
-const updateLine = () => version ? `Dernière mise à jour : <b>${longDate(version.builtAt)}</b> (heure de Madagascar), version <b>${E(version.number)}</b>` : 'Date de mise à jour indisponible pour le moment.';
+const updateLine = () => version ? `Version : <b>${E(version.number)}</b>` : 'Version indisponible pour le moment.';
 const GROUPS = [['Découvrir', ['apropos', 'demarrer', 'jeux', 'live']], ['Jouer', ['sport', 'coupon', 'paiements']], ['Vos droits et votre sécurité', ['responsable', 'conditions', 'confidentialite', 'mentions', 'contact']]];
 const siteFooter = () => `<footer class="site">
 <details class="about" data-k="about" ${opened.has('about') ? 'open' : ''}><summary><h3>Le football, le virtuel et le casino dans un seul compte</h3><i aria-hidden="true">›</i></summary>
