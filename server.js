@@ -78,8 +78,9 @@ async function jeu(req, json) {
     if (SHARED.includes(game)) {
       const now = Date.now() / 1000, no = Math.floor(now / 30);
       if (now % 30 > 25) return json(400, { error: 'Mises fermées : attendez le tour suivant.' });
+      const out = draw(game, no, choice, stake);
       const p = await fetch(SB + '/rest/v1/rpc/mb_round_bet', { method: 'POST', headers: { apikey: service, Authorization: 'Bearer ' + service, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ p_user: (await me.json()).id, p_game: game, p_no: no, p_choice: String(choice), p_stake: stake, p_payout: draw(game, no, choice, stake).payout }) });
+        body: JSON.stringify({ p_user: (await me.json()).id, p_game: game, p_no: no, p_choice: String(choice), p_stake: stake, p_payout: out.payout, p_result: out.result || 0 }) });
       const id = await p.json(); if (!p.ok) return json(400, { error: id.message || 'Mise refusée.' });
       return json(200, { ticket: id, wait: Math.ceil((no + 1) * 30 - now) + 1 });
     }
