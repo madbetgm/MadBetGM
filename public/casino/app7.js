@@ -80,6 +80,8 @@ function history() {
   }));
   const rows = h.filter(x => Number(x.point) >= filter).map(x => {
     const v = Number(x.point), r = el('button', 'round ' + tier(v));
+    const size = Math.min(1, Math.log10(Math.max(1, v)) / 1.5);
+    r.style.setProperty('--w', 62 + size * 38 + '%'); r.style.setProperty('--up', Math.round(size * 34) + 'px');
     r.append(el('span', '', heure(x.starts_at)), el('b', '', v.toFixed(2) + 'x'), el('span', '', 'Tour n° ' + x.round_no));
     r.onclick = () => {
       $('detail').replaceChildren(...proofCard(x));
