@@ -2,15 +2,21 @@
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const root = path.join(__dirname, 'public'), cache = new Map();
 const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', svg: 'image/svg+xml', webp: 'image/webp' };
+const quota = { day: '', used: 0, pause: 0 };
 const status = { last: null, error: null, fixtures: 0, odds: 0 };
 async function foot(q, seconds) {
   const hit = cache.get(q);
   if (hit && Date.now() < hit.until) return hit.data;
+  // Protège le quota : pause d'une heure si le compte est refusé, plafond par jour.
+  const day = new Date().toISOString().slice(0, 10);
+  if (quota.day !== day) Object.assign(quota, { day, used: 0 });
+  if (Date.now() < quota.pause || quota.used >= (Number(process.env.API_DAILY_LIMIT) || 95)) throw new Error('Scores indisponibles pour le moment.');
+  quota.used++;
   const data = (async () => {
     if (!process.env.API_FOOTBALL_KEY) throw new Error('Service des scores non configuré.');
     const r = await fetch('https://v3.football.api-sports.io/' + q, { headers: { 'x-apisports-key': process.env.API_FOOTBALL_KEY }, signal: AbortSignal.timeout(9000) });
     const j = await r.json(), errors = Object.values(j.errors || {});
-    if (!r.ok || errors.length) { console.error('[foot]', errors.join(' ') || r.status); status.error = errors.join(' ') || String(r.status); throw new Error('Scores indisponibles pour le moment.'); }
+    if (!r.ok || errors.length) { console.error('[foot]', errors.join(' ') || r.status); status.error = errors.join(' ') || String(r.status); if (/suspend|limit|token|subscription/i.test(status.error)) quota.pause = Date.now() + 36e5; throw new Error('Scores indisponibles pour le moment.'); }
     return j.response;
   })();
   const entry = { until: Date.now() + seconds * 1000, data };
@@ -82,6 +88,8 @@ http.createServer(async (req, res) => {
       const list = days.flatMap(d => d.value || []).filter(f => f.fixture.status.short === 'NS' && new Date(f.fixture.date) > Date.now());
       return json(200, list.sort((a, b) => rank(a) - rank(b) || a.fixture.date.localeCompare(b.fixture.date)).slice(0, 30).sort((a, b) => a.fixture.date.localeCompare(b.fixture.date)));
     }
+    const t = url.pathname.match(/^\/api\/standings\/(\d{1,6})\/(\d{4})$/);
+    if (t) return json(200, (await foot(`standings?league=${t[1]}&season=${t[2]}`, 21600))[0]?.league.standings.flat() || []);
     const m = url.pathname.match(/^\/api\/match\/(\d{1,10})$/);
     if (m) return json(200, (await foot('fixtures?id=' + m[1], every))[0] || null);
     let file = path.join(root, path.normalize(url.pathname));
