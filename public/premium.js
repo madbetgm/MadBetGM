@@ -178,7 +178,7 @@ const siteFooter = () => `<footer class="site">
 <h4>Jouer avec mesure</h4>
 <p>Le jeu est un divertissement payant, pas un revenu. Fixez une somme et une durée avant de commencer, ne cherchez pas à vous refaire et arrêtez-vous quand le plaisir s’en va. L’accès est strictement réservé aux personnes de 18 ans et plus.</p>
 ${GROUPS.map(([t, ids]) => `<h4>${t}</h4><div class="links">${ids.map(id => `<button type="button" data-info="${id}"><span><b>${INFOS[id][0]}</b><small>${INFOS[id][1]}</small></span><i>›</i></button>`).join('')}</div>`).join('')}
-<h4>Paiements acceptés</h4><div class="pays">${['mvola', 'orange', 'airtel'].map(opLogo).join('')}</div>
+<h4>Paiements mobiles</h4><div id="paybox"></div>
 <div class="ver"><p>${updateLine()}</p></div>
 <div class="legal"><img src="/brand/logo.svg" alt="MadBetMG">
 <div class="lg"><button type="button" data-info="conditions">Conditions générales d’utilisation</button><button type="button" data-info="confidentialite">Politique de confidentialité</button><button type="button" data-info="mentions">Mentions légales</button></div>
