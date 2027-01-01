@@ -1,0 +1,40 @@
+// Code coupon, promotions, combiné prêt, service client, jeux fermés.
+const css=document.createElement('style');
+css.textContent=`#err:not(:empty){display:flex;gap:12px;align-items:center;text-align:left;margin:12px 0;padding:14px;border-radius:16px;border:1px solid #ff6b7a88;background:linear-gradient(135deg,#46161f,#171a30);box-shadow:0 10px 24px #0008;color:#ffe3e6;font-weight:600}#err:not(:empty)::before{content:'⚠️';font-size:24px}
+.op.lock{opacity:.45;filter:grayscale(1)}.msg{max-width:85%;padding:10px 12px;border-radius:16px;background:#232b4d;margin:6px 0;overflow-wrap:anywhere}.msg.me{margin-left:auto;background:#5a430c}.msg img{width:100%;height:auto}
+[data-off]{position:relative;filter:grayscale(1);opacity:.55}[data-off]::after{content:'🔒 Fermé';position:absolute;top:4px;right:4px;font-size:9px;font-weight:700;padding:2px 6px;border-radius:99px;background:#f4c768;color:#14100a}
+.adm [data-game]{flex:1 1 45%;border:1px solid #54f0a888;background:linear-gradient(135deg,#123524,#141a2e);color:#d6ffe9}.adm [data-game].no{border-color:#ff6b7a88;background:linear-gradient(135deg,#3a1620,#141a2e);color:#ffd5da}`;
+document.head.append(css);
+const P=(a,t,g)=>`<button data-p="${a}" class="${g?'gold':''}">${t}</button>`,rpc=async(n,a)=>ok(await sb.rpc(n,a));
+const load=(id,m,pick)=>slip.set(String(id),{...m.odds,...m,pick,odd:+m.odds[pick]});
+let chatUser=null,photo=null,ready=[],off={};
+async function support(){const a=isAdmin&&!chatUser;
+ if(a){const l=await rpc('mb_support_threads');return popup('<h2>💬 Service client</h2>'+(l.map(t=>P('thread:'+t.user_id,`${E(t.full_name||'Joueur')}${t.unread?' · 🔴 '+Number(t.unread):''}`)).join('')||empty('Aucun message.')))}
+ const l=await rpc('mb_support_list',{p_user:chatUser});photo=null;
+ popup('<h2>💬 Service client</h2>'+(l.map(m=>`<div class="msg ${!!chatUser===m.from_admin?'me':''}">${E(m.body)}${m.image?`<img src="${E(m.image)}" alt="Photo jointe">`:''}<br><small>${when(m.created_at)}</small></div>`).join('')||empty('Expliquez votre problème, un administrateur vous répondra ici.'))+'<input id="sm" maxlength="1000" placeholder="Votre message…" aria-label="Message"><input id="sf" type="file" accept="image/*" aria-label="Photo">'+P('send','Envoyer',1)+(isAdmin?P('threads','‹ Conversations'):''));dlg.scrollTop=dlg.scrollHeight}
+async function promos(){const p=await rpc('mb_promo_get');
+ popup('<h2>🎁 Promotions</h2>'+(p.bonus?card(`<b>Bonus de bienvenue : ${ar(p.bonus)}</b><p>Premier dépôt validé de plus de ${ar(p.min)}. Une seule fois par compte, ajouté automatiquement au solde.</p><b class="g">${p.got?'✔ Reçu : '+ar(p.got):p.first?'○ En attente de votre premier dépôt':'Réservé au premier dépôt'}</b>`)+(!p.got&&p.first?'<button class="gold" data-a="cash:deposit">Faire un dépôt</button>':''):empty('Aucune promotion active pour le moment.'))+(isAdmin?card(`<small>Dépôt minimum (Ar)</small><input id="pmin" type="number" value="${p.min}"><small>Bonus (Ar), 0 = désactivé</small><input id="pbon" type="number" value="${p.bonus}">${P('promoset','Enregistrer',1)}`):''))}
+async function combine(){const d=await rpc('mb_sport_list',{p_kind:'foot'});
+ const c=d.open.flatMap(m=>{const k=['1','X','2','+2.5','-2.5'].filter(k=>m.odds[k]>=1.2).sort((a,b)=>m.odds[a]-m.odds[b])[0];return k?[{m,k,o:+m.odds[k]}]:[]}).sort((a,b)=>a.o-b.o);
+ ready=[3,5,10].map(goal=>{const legs=[];let t=1;for(const x of c){if(t>=goal*.9||legs.length>=12)break;if(t*x.o<=goal*1.25){legs.push(x);t*=x.o}}return{legs,t,goal}}).filter(r=>r.t>=r.goal*.9);
+ popup('<h2>🧩 Combiné prêt</h2><small>Plus la cote est haute, moins le combiné a de chances de passer.</small>'+(ready.map((r,i)=>card(`<b class="g">Cote ${r.t.toFixed(2)}</b>${r.legs.map(x=>`<div class="line"><small>${E(x.m.home)} – ${E(x.m.away)} · ${x.k} @${x.o.toFixed(2)}</small></div>`).join('')}${P('use:'+i,'Choisir',1)}`)).join('')||empty('Pas assez de matchs ouverts pour le moment.')))}
+const coupon=()=>popup('<h2>🎫 Code coupon</h2><input id="code" maxlength="8" placeholder="MB7K2Q" autocapitalize="characters" aria-label="Code">'+P('load','Charger le coupon',1)+'<small>Pour partager : ajoutez des matchs à votre coupon puis « Créer un code ».</small>');
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-p]');if(!el)return;const [k,v]=el.dataset.p.split(':');
+ if(!session){tab='auth';signup=false;return render()}el.disabled=true;
+ try{if(k==='coupon')coupon();else if(k==='promo')await promos();else if(k==='combi')await combine();else if(k==='support'){chatUser=null;await support()}
+ else if(k==='threads'){chatUser=null;await support()}else if(k==='thread'){chatUser=v;await support()}
+ else if(k==='send'){const f=$('#sf').files[0];await rpc('mb_support_send',{p_body:$('#sm').value,p_image:f?await shrink(f):null,p_user:chatUser});await support()}
+ else if(k==='promoset'){await rpc('mb_promo_set',{p_min:Number($('#pmin').value),p_bonus:Number($('#pbon').value)});await promos()}
+ else if(k==='use'){slip.clear();for(const x of ready[v].legs)load(x.m.id,{...x.m,hl:x.m.odds.hl,al:x.m.odds.al},x.k);drawSlip();openSlip()}
+ else if(k==='share'){const c=await rpc('mb_coupon_create',{p_picks:[...slip].map(([id,p])=>({id:Number(id),pick:p.pick}))});el.textContent='Code : '+c+' (copié)';navigator.clipboard?.writeText(c).catch(()=>{})}
+ else if(k==='load'){const l=await rpc('mb_coupon_load',{p_code:$('#code').value});if(!l.length)throw Error('Compte : code introuvable, ou tous les matchs ont commencé.');slip.clear();for(const m of l)load(m.id,{...m,hl:m.odds.hl,al:m.odds.al},m.pick);drawSlip();openSlip()}
+ }catch(x){const m=$('#err');if(m&&dlg.open)m.textContent=fr(x.message);else alert(fr(x.message))}el.disabled=false});
+// Alerte de nouveau message (admin et joueur).
+let unread=0;setInterval(async()=>{if(!session||document.hidden)return;const r=await sb.rpc('mb_support_unread');if(r.error)return;
+ if(r.data>unread){const n=$('#adn');n.hidden=false;n.innerHTML='<i>💬</i><span><b>Nouveau message</b><small>Service client</small></span><em>Voir ›</em>';n.onclick=()=>{n.hidden=true;chatUser=null;support()};try{if(Notification.permission==='granted')new Notification('Service client : nouveau message')}catch{}}unread=r.data},15000);
+// Jeux rapides de l'accueil : cadenas sur les jeux fermés.
+const KEYS={AviaD:'aviad',Rocketa:'rocketa',Roulette:'roulette',Grattage:'scratch',Mines:'mines'};
+const mark=()=>document.querySelectorAll('.hs button').forEach(b=>{const k=KEYS[b.lastChild.textContent];if(off[k]===false){b.dataset.off=1;b.dataset.a='closed'}});
+const status=async()=>{const r=await sb.rpc('mb_games_status');if(!r.error){off=r.data;mark()}};status();setInterval(status,30000);
+new MutationObserver(mark).observe($('#app'),{childList:true});
+document.addEventListener('click',e=>{if(e.target.closest('[data-a="closed"]'))popup('<div class="center"><h2>🔒 Jeu momentanément fermé</h2><p>Il reviendra bientôt.</p></div>')});
