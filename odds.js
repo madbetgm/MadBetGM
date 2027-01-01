@@ -85,7 +85,7 @@ module.exports = ({ env = process.env, status = {}, fetcher = fetch, now = () =>
     for (const [id, m] of matches) if (now() - Date.parse(m.starts) > 96 * HOUR) matches.delete(id);
     Object.assign(status, { fixtures: matches.size, odds: [...matches.values()].filter(m => m.odds).length });
   }
-  // Même forme que API-Football, pour que l'interface existante l'affiche.
+  // Forme des matchs attendue par l'interface.
   function fixture(m) {
     const since = now() - Date.parse(m.starts), live = !m.done && since >= 0 && since < 3 * HOUR;
     const short = m.done ? 'FT' : live ? 'LIVE' : since < 0 ? 'NS' : 'TBD';
