@@ -84,6 +84,14 @@ async function api(path, body) {
     chatList: ['mb_chat_list', g], react: ['mb_chat_react', { ...g, p_id: body?.id, p_emoji: body?.emoji }], ticket: ['mb_chat_ticket', { ...g, p_bet: body?.bet }], avatar: ['mb_avatar_set', { p_avatar: body?.avatar }],
     cancel: ['mb_crash_cancel', { p_bet: body?.betId }], cashout: ['mb_crash_cashout', { p_bet: body?.betId }] };
   if (path === 'aviad/me') map.me = ['mb_my_id', {}];
+  // Roulette, Dés et Grattage : tour partagé, tiré par le serveur.
+  if (path === 'play' || path === 'scratch') {
+    const x = await fetch('/api/jeu', { method: 'POST', headers: { Authorization: 'Bearer ' + token },
+      body: JSON.stringify(path === 'play' ? { game: body?.game, choice: String(body?.choice), stake: body?.stake } : { game: 'scratch', choice: '', stake: body?.stake }) });
+    const t = await x.json();
+    if (!x.ok) throw new Error(t.error);
+    return window.mbRound(token, t);
+  }
   const call = map[b || a];
   if (!call) throw new Error('Fonction indisponible.');
   const r = await fetch('https://oxjmimvtnqzwzzgxfgbu.supabase.co/rest/v1/rpc/' + call[0], { method: 'POST',
