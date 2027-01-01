@@ -75,6 +75,13 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/api/streams') return json(200, JSON.parse(process.env.LIVE_STREAMS || '[]'));
     if (url.pathname === '/api/live') return json(200, await foot('fixtures?live=all', every));
     if (url.pathname === '/api/today') return json(200, await foot('fixtures?date=' + new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10) + '&timezone=Indian/Antananarivo', 3600));
+    if (url.pathname === '/api/upcoming') {
+      const days = await Promise.allSettled([0, 1, 2].map(n => foot('fixtures?date=' + new Date(Date.now() + 3 * 36e5 + n * 864e5).toISOString().slice(0, 10) + '&timezone=Indian/Antananarivo', 3600)));
+      if (days.every(d => d.status === 'rejected')) return json(503, { error: days[0].reason.message });
+      const top = [1, 2, 3, 39, 140, 135, 78, 61, 6, 12], rank = f => { const i = top.indexOf(f.league.id); return i < 0 ? 99 : i; };
+      const list = days.flatMap(d => d.value || []).filter(f => f.fixture.status.short === 'NS' && new Date(f.fixture.date) > Date.now());
+      return json(200, list.sort((a, b) => rank(a) - rank(b) || a.fixture.date.localeCompare(b.fixture.date)).slice(0, 30).sort((a, b) => a.fixture.date.localeCompare(b.fixture.date)));
+    }
     const m = url.pathname.match(/^\/api\/match\/(\d{1,10})$/);
     if (m) return json(200, (await foot('fixtures?id=' + m[1], every))[0] || null);
     let file = path.join(root, path.normalize(url.pathname));
