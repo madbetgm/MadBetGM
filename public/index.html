@@ -137,7 +137,7 @@ async function checkAdmin(){const uid=session?.user.id;if(!uid){adminUser='';isA
  const n=$('#adn');n.innerHTML=`<i>🔔</i><span><b>${title}</b><small>${E(body)}</small></span><em>Voir ›</em>`;n.hidden=false;navigator.vibrate?.(200);
  try{if(window.Notification?.permission==='granted')new Notification(title,{body,icon:'/brand/icone.png'})}catch{}}
 let details=async id=>{const f=await get('/api/match/'+Number(id));if(!f)return popup('<p>Match introuvable.</p>');
- const [h,w]=f.statistics||[],table=await get(`/api/standings/${Number(f.league.id)}/${Number(f.league.season)}`).catch(()=>[]);
+ const [h,w]=f.statistics||[],table=[];
  const sec=(t,x,o)=>x?`<details class="comp" ${o?'open':''}><summary><b>${t}</b></summary>${x}</details>`:'';
  popup(`<h2>${E(f.league.name)}</h2><small>${E(when(f.fixture.date))} · ${E(f.fixture.venue?.name||'')} · ${E(f.fixture.referee||'')}</small>${['home','away'].map(k=>`<div class="row team"><span>${logoOf(f.teams[k].logo,f.teams[k].name)} <b>${E(f.teams[k].name)}</b></span><b>${f.goals[k]??'–'}</b></div>`).join('')}`
  +oddsRow(f)
@@ -226,7 +226,7 @@ const call=async(n,a)=>ok(await sb.rpc(n,a)),num=v=>Number(v||0).toLocaleString(
 pages.admin=async()=>{
  const role=(await sb.from('profiles').select('role').eq('user_id',session.user.id).maybeSingle()).data?.role;
  if(role!=='admin'){tab='home';history.replaceState(null,'','/');setTimeout(render);return''}
- const TABS=[['vue','📊','Vue'],['demandes','📥','Demandes'],['joueurs','👥','Joueurs'],['jeux','🎮','Jeux'],['chat','💬','Chat'],['paiements','💳','Paiements'],['actu','📣','Actualités'],['api','⚽','API foot']];
+ const TABS=[['vue','📊','Vue'],['demandes','📥','Demandes'],['joueurs','👥','Joueurs'],['jeux','🎮','Jeux'],['chat','💬','Chat'],['paiements','💳','Paiements'],['actu','📣','Actualités'],['api','⚽','Cotes']];
  let h='<div class="adm">'+btn('tab:account','‹ Compte')+'<header class="ph"><h1>Tableau de bord</h1><small>Administration <img src="/brand/logo.svg" alt="MadBetMG" style="height:20px;max-width:100%;vertical-align:middle"></small></header><div class="amenu">'+`<button data-p="support"><i>✉️</i>Messages${window.mbUnread?`<em class="nb">${Number(window.mbUnread)}</em>`:''}</button>`+TABS.map(([k,i,t])=>`<button data-adm="${k}" class="${adm===k?'gold':''}"><i>${i}</i>${t}${k==='demandes'&&pendingN?`<em class="nb">${pendingN}</em>`:''}</button>`).join('')+'</div>'+(window.Notification?.permission==='default'?'<button data-notify="1">🔔 Activer les notifications</button>':'');
  const act=(label,data)=>`<button class="${data.ok===1?'yes':data.ok===''||data.delmsg||data.delnews||(data.user&&data.on)?'no':'gold'}" ${Object.entries(data).map(([k,v])=>`data-${k}="${E(v)}"`).join(' ')}>${label}</button>`;
  try{

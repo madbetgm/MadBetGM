@@ -66,13 +66,11 @@ details=async function(id){const f=await get('/api/match/'+Number(id)).catch(()=
 let pay={uid:'',at:0,list:[]};
 async function fillPay(box){box.dataset.on=1;const uid=session?.user.id||'';
  if(uid&&(pay.uid!==uid||Date.now()-pay.at>60000)){const r=await sb.rpc('mb_cash_methods');if(!r.error)pay={uid,at:Date.now(),list:r.data}}
- box.innerHTML=Object.keys(PAY).map(k=>{const m=uid&&pay.list.find(x=>x.method===k&&x.number),n=m?String(m.number):'';
-  return m?`<div class="pm"><a href="tel:${E(n.replace(/[^\d+]/g,''))}">${opLogo(k)}<span><b>${E(n)}</b><small>${E(m.holder)}</small></span></a><div><button type="button" data-pay="copy:${E(n)}">Copier</button><button type="button" class="gold" data-pay="dep:${k}">Déposer</button></div></div>`
-  :`<div class="pm"><button type="button" class="pm-off" data-a="${uid?'closed-pay':'go:in'}">${opLogo(k)}<span><small>${uid?'Numéro indisponible':'Connectez-vous pour voir le numéro'}</small></span></button></div>`}).join('')}
+ box.innerHTML=Object.keys(PAY).map(k=>{const m=uid&&pay.list.find(x=>x.method===k&&x.number);
+  return m?`<a class="pm" href="tel:${E(String(m.number).replace(/[^\d+]/g,''))}" aria-label="Appeler ${PAY[k]}">${opLogo(k)}</a>`
+  :`<button type="button" class="pm" aria-label="${PAY[k]}" ${uid?'data-pay="none"':'data-a="go:in"'}>${opLogo(k)}</button>`}).join('')}
 new MutationObserver(()=>{const b=document.querySelector('#paybox:not([data-on])');if(b)fillPay(b)}).observe($('#app'),{childList:true,subtree:true});
-document.addEventListener('click',async e=>{const el=e.target.closest('[data-pay]');if(!el)return;const[k,v]=el.dataset.pay.split(':');
- if(k==='copy')return navigator.clipboard?.writeText(v).then(()=>el.textContent='Copié ✔',()=>{});
- await cash('deposit');if(C.list?.some(x=>x.method===v))chooseOp(v)});
+document.addEventListener('click',e=>{if(e.target.closest('[data-pay="none"]'))alert('Numéro indisponible pour le moment.')});
 document.head.insertAdjacentHTML('beforeend',`<style>
 .mx{margin:12px 0;border-radius:22px;overflow:hidden;border:1px solid #f4c76855;background:radial-gradient(120% 70% at 50% 0,#2b386c,#0e1226 72%);box-shadow:0 16px 34px #0009;padding:0 12px 12px}
 .mx header{display:flex;justify-content:space-between;gap:10px;margin:0 -12px;padding:10px 14px;background:linear-gradient(90deg,#4a3608,#171d39);font-size:12px;font-weight:700;color:#ffe29a}.mx time{color:#fff;font-size:15px}
@@ -82,5 +80,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .bh{margin:14px 0;padding:24px 18px;border-radius:24px;text-align:center;border:1px solid #f4c768;background:radial-gradient(circle at 50% 0,#5a430c,#10152b 75%)}.bh h1{margin:0;color:#ffe29a}.bh p{color:#d7dcf0;font-size:13px;margin-top:6px}
 .mk{display:grid;grid-template-columns:1fr 1fr;gap:6px}.mk button{display:flex;justify-content:space-between;gap:6px;margin:0;font-size:12px;text-align:left}.mk u,.mx-key u{display:inline-block;width:7px;height:7px;border-radius:50%;background:#54f0a8;margin-right:5px}.mx-key{font-size:12px;color:#9aa4c4;margin:8px 0}
 .bbar{position:sticky;bottom:-16px;background:var(--c);border-top:1px solid #8a6a2a;padding:10px 0}.bbar .row{justify-content:space-between;align-items:center}
-.pm{margin:8px 0;padding:10px;border-radius:18px;border:1px solid #f4c76855;background:#10152b}.pm a,.pm-off{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;text-align:left;margin:0}.pm-off{border:0;padding:0;background:none}.pm b,.pm small{display:block}.pm b{font-size:21px;color:var(--g)}.pm>div{display:flex;gap:8px;margin-top:8px}.pm>div button{margin:0;padding:10px}</style>`);
+.oplogo{width:112px;height:64px;border-radius:14px;background:#fff!important;border:1px solid #f4c768;box-shadow:0 8px 18px #0007}.oplogo img{padding:3px;background:#fff}.oplogo img[src$="mvola.png"]{background:#ffd000;padding:0;object-fit:cover}
+#paybox{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.pm{display:block;width:100%;margin:0;padding:0;border:0;background:none}.pm .oplogo{display:grid;width:100%;height:76px}.pm:active .oplogo{transform:scale(.96)}
+.op .oplogo{width:112px;height:64px}.wiz .center>.oplogo{width:170px;height:96px}</style>`);
 render();
