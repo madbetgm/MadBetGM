@@ -41,7 +41,7 @@ article{background:var(--card);border:1px solid var(--line);border-radius:14px;p
 <div id="v"></div><div id="slip"></div><div id="ov"></div>
 <p style="padding-bottom:70px"><small>Réservé aux 18 ans et plus.</small></p>
 </main>
-<script>
+<script src="/ui.js"></script><script>
 const L=[['🏴󠁧󠁢󠁥󠁮󠁧󠁿','English League','Arsenal,Aston Villa,Bournemouth,Brentford,Brighton,Burnley,Chelsea,Crystal Palace,Everton,Fulham,Leeds,Liverpool,Man City,Man United,Newcastle,N. Forest,Sunderland,Tottenham,West Ham,Wolves'],
 ['⭐','Champions League','Real Madrid,Man City,Bayern,PSG,Inter,Arsenal,Barcelona,Liverpool,Dortmund,Juventus,Atlético,Benfica,Porto,Milan,Napoli,Ajax'],
 ['🇲🇬','Madagascar League','Tana,Toamasina,Mahajanga,Fianarantsoa,Toliara,Antsiranana,Antsirabe,Morondava,Sambava,Manakara,Ambositra,Nosy Be'],
@@ -65,6 +65,8 @@ const M=[['1X2',one(ft)],['Mi-tps 1X2',one(ht)],['Double chance',dc(ft)],['Mi-tp
 const R={},IX={};let token=null,skew=0;
 const left=r=>r*D-(Date.now()+skew),closed=r=>left(r)<=10000;
 let wasClosed=false;
+const RS={page:0,date:'',time:'',d:'',t:'',key:'',data:null,error:''};
+async function loadRes(key){RS.data=null;RS.error='';try{const d=await rpc('mb_v_results',{p_league:lg,p_page:RS.page,p_date:RS.date||null,p_time:RS.time||null});if(key!==RS.key)return;RS.data=d}catch(e){RS.error=e.message}draw()}
 const busy=on=>{let o=$('#ld');if(!o){o=document.createElement('div');o.id='ld';o.setAttribute('role','status');o.innerHTML='<i></i><b>Mad<em>Bet</em>MG</b><span>Chargement de la compétition…</span>';document.body.append(o)}o.hidden=!on};
 const round=(l,r)=>R[l+'|'+r]||[],find=id=>IX[id];
 async function rpc(fn,body){const r=await fetch('https://oxjmimvtnqzwzzgxfgbu.supabase.co/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:'sb_publishable_MYXR0wBHSJvp9a9vLXZ6LA_izdFuMIP',Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)}),j=await r.json().catch(()=>null);if(!r.ok)throw Error(j?.message||'Erreur '+r.status);return j}
@@ -87,7 +89,9 @@ const back='<button class="back" data-go="back">‹ Retour</button>';
 if(page=='tickets')return back+'<h2>Mes tickets</h2>'+(tickets.map((t,i)=>{const k=t.state=='Perdu'?'lose':t.state=='En attente'?'':'win';return `<section class="tc"><div class="th"><b>Ticket n° ${tickets.length-i}</b><span class="pill ${k}">${k=='win'?'Gagné':t.state}</span></div>`+t.legs.map(x=>{const m=x,done=!!x.s;return `<div class="leg"><small>${L[x.id.split('|')[0]][1]} | ${hm(m.r)}</small><br><b>${badge(m.h)}${m.h} – ${badge(m.a)}${m.a}</b> ${done?`<b style="float:right">${m.s[0]} - ${m.s[1]}</b>`:''}<br>${M[x.g][0]} : <b>${M[x.g][1][x.j][0]}</b> <span style="float:right">${x.c.toFixed(2)}</span></div>`}).join('')+`<div class="tf"><span><small>Mise</small><br><b>${ar(t.stake)}</b></span><span><small>Cote</small><br><b>${t.c.toFixed(2)}</b></span><span><small>${k=='win'?'Payé':k?'Gain':'Gain potentiel'}</small><br><b>${ar(k=='lose'?0:t.stake*t.c)}</b></span></div></section>`}).join('')||'<article>Aucun ticket. Choisissez une cote dans une compétition.</article>');
 let out=back+`<div class="row">${L.map((l,i)=>chip('lg',i,l[0]+' '+l[1],i==lg)).join('')}</div><h2>${L[lg][1]}</h2><div class="seg">${['Résultats','Matchs','Classement'].map(t=>chip('tab',t,t,t==tab)).join('')}</div>`;
 const start=r-r%(L[lg][2].length-1),line=(m,s)=>`<div class="s"><span>${m.h} ${badge(m.h)}</span><b>${s}</b><span style="text-align:left">${badge(m.a)}${m.a}</span></div>`;
-if(tab=='Résultats')return out+[1,2,3,4,5].map(k=>`<h2>${hm(r-k)}</h2>`+round(lg,r-k).map(m=>line(m,`${m.s[0]} - ${m.s[1]}<br><small>MT ${m.s[2]}-${m.s[3]}</small>`)).join('')).join('');
+if(tab=='Résultats'){const key=[lg,RS.page,RS.date,RS.time,r].join('|');if(token&&key!==RS.key){RS.key=key;loadRes(key)}
+const day=q=>new Date(q*D).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Indian/Antananarivo'});
+return out+`<article><b>🔎 Rechercher un match passé</b><div class="row"><input id="rd" type="date" value="${RS.d}" aria-label="Date"><input id="rt" type="time" value="${RS.t}" aria-label="Heure"></div><div class="row"><button class="on" data-rs="1">Rechercher</button><button data-rx="1">Effacer</button></div></article>`+(RS.data?RS.data.rounds.map(q=>`<h2>${day(q.r)}</h2>`+q.matches.map(m=>line(m,`${m.s[0]} - ${m.s[1]}<br><small>MT ${m.s[2]}-${m.s[3]}</small>`)).join('')).join('')||'<article>Aucun résultat.</article>':`<p>${RS.error||'Chargement…'}</p>`)+`<div class="row">${RS.page?'<button data-rp="-1">‹ Précédent</button>':''}<span>Page ${RS.page+1}</span>${RS.data?.more?'<button data-rp="1">Suivant ›</button>':''}</div>`}
 if(tab=='Classement'){const T={};L[lg][2].forEach(n=>T[n]=[0,0,0,0]);for(let q=start;q<r;q++)for(const m of round(lg,q))[[m.h,m.s[0],m.s[1]],[m.a,m.s[1],m.s[0]]].forEach(([n,f,c])=>{const t=T[n];t[0]++;t[1]+=f;t[2]-=-c;t[3]+=f>c?3:f==c?1:0});
 return out+'<table><tr><th>#<th>Équipe<th>J<th>Buts<th>Pts</tr>'+Object.entries(T).sort((a,b)=>b[1][3]-a[1][3]||(b[1][1]-b[1][2])-(a[1][1]-a[1][2])).map(([n,t],i)=>`<tr><td>${i+1}<td>${badge(n)}${n}<td>${t[0]}<td>${t[1]}:${t[2]}<td><b>${t[3]}</b></tr>`).join('')+'</table>'}
 if(slot!='live'&&!(slot>r))slot=r+1;
@@ -104,12 +108,12 @@ function timer(){const c=$('#cd');if(c){const s=Math.max(0,Math.ceil(left(slot)/
 function settle(){const r=now(),n=slip.length;slip=slip.filter(s=>!closed(find(s.id).r));if(n>slip.length)msg='Mises fermées 10 s avant le départ : sélections retirées.';
 }
 document.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;msg='';
-if(d.go=='back')page=page=='tickets'?prev:'home';else if(d.go){if(d.go=='tickets'&&page!='tickets')prev=page;page=d.go}else if(d.sh)sheet=d.sh=='1';else if(d.lg){lg=+d.lg;page='league';tab='Matchs';slot=null}else if(d.tab)tab=d.tab;else if(d.s)slot=d.s=='live'?'live':+d.s;else if(d.mk){mk=+d.mk;sheet=false}else if(d.rm)slip=slip.filter(s=>s.id!=d.rm);else if(d.cp)cp=d.cp=='1';else if(d.q)stake=+d.q;
+if(d.go=='back')page=page=='tickets'?prev:'home';else if(d.go){if(d.go=='tickets'&&page!='tickets')prev=page;page=d.go}else if(d.sh)sheet=d.sh=='1';else if(d.lg){RS.page=0;lg=+d.lg;page='league';tab='Matchs';slot=null}else if(d.tab){tab=d.tab;RS.page=0}else if(d.rp)RS.page=Math.max(0,RS.page+ +d.rp);else if(d.rs){if(!RS.d&&RS.t)msg='Choisissez aussi la date.';RS.date=RS.d;RS.time=RS.d?RS.t:'';RS.page=0}else if(d.rx){Object.assign(RS,{d:'',t:'',date:'',time:'',page:0})}else if(d.s)slot=d.s=='live'?'live':+d.s;else if(d.mk){mk=+d.mk;sheet=false}else if(d.rm)slip=slip.filter(s=>s.id!=d.rm);else if(d.cp)cp=d.cp=='1';else if(d.q)stake=+d.q;
 else if(d.b&&!closed(find(d.b.split(',')[0]).r)){const[id,g,j]=d.b.split(','),old=slip.find(s=>s.id==id);slip=slip.filter(s=>s.id!=id);if((!old||old.g!=g||old.j!=j)&&find(id).odds)slip.push({id,g:+g,j:+j,c:find(id).odds[g+'|'+j]})}
 else if(b.id=='clr')slip=[];
 else if(b.id=='ok'){settle();if(slip.length){if(!Number.isInteger(stake)||stake<1000||stake>500000)msg='La mise doit être entre 1 000 et 500 000 Ar.';else if(stake>bal)msg='Solde insuffisant.';else{rpc('mb_v_bet',{p_picks:slip.map(({id,g,j})=>({id,g,j})),p_stake:stake}).then(()=>{slip=[];prev=page;page='tickets';load()}).catch(e=>{msg=e.message;draw()})}}}
 draw();if(d.lg){busy(true);const t=Date.now();load().finally(()=>setTimeout(()=>busy(false),0))}else if(d.s||d.tab||d.go)load()};
-document.oninput=e=>{if(e.target.id=='st'){stake=+e.target.value;$('#w').textContent=ar(stake*total())}};
+document.oninput=e=>{if(e.target.id==='rd')RS.d=e.target.value;if(e.target.id==='rt')RS.t=e.target.value;if(e.target.id=='st'){stake=+e.target.value;$('#w').textContent=ar(stake*total())}};
 let tx,ty,off;
 document.ontouchstart=e=>{const p=e.touches[0];tx=p.clientX;ty=p.clientY;off=!!e.target.closest('.row,#sheet,#slip')};
 document.ontouchend=e=>{const p=e.changedTouches[0],x=p.clientX-tx,y=p.clientY-ty;if(off||page!='league'||Math.abs(x)<60||Math.abs(x)<2*Math.abs(y))return;const T=['Résultats','Matchs','Classement'],n=T.indexOf(tab)+(x<0?1:-1);if(T[n]){tab=T[n];draw()}};
@@ -118,5 +122,5 @@ function report(){if(!routed)return;const p=page=='home'?[]:page=='tickets'?['ti
 addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin||e.data?.type!=='mb-goto')return;const[a,b]=e.data.parts,i=L.findIndex(l=>slug(l[1])===a);routed=true;sent=e.data.parts.join('/');
 if(a==='tickets'){prev=page=='tickets'?prev:page;page='tickets'}else if(i>=0){lg=i;page='league';tab=TABS.find(t=>slug(t)===b)||'Matchs';slot=null}else page='home';draw();load()});
 parent.postMessage({type:'mb-nav-ready'},location.origin);
-setInterval(()=>{const n=slip.length;settle();if(n!==slip.length||(page=='league'&&tab=='Matchs'&&typeof slot=='number'&&closed(slot)!==wasClosed))draw();if(now()!=last){last=now();settle();draw();load()}else if(page=='league'&&slot=='live'&&!cp&&tab=='Matchs'&&++sec%3==0)load();else timer()},1000);draw();
+setInterval(()=>{const n=slip.length;settle();if(n!==slip.length||(page=='league'&&tab=='Matchs'&&typeof slot=='number'&&closed(slot)!==wasClosed))draw();if(now()!=last&&!['rd','rt'].includes(document.activeElement?.id)){last=now();settle();draw();load()}else if(page=='league'&&slot=='live'&&!cp&&tab=='Matchs'&&++sec%3==0)load();else timer()},1000);draw();
 </script></body></html>
