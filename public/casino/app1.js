@@ -78,19 +78,19 @@ const askToken = () => parent.postMessage({ type: 'crash-ready' }, '*');
 async function api(path, body) {
   if (!token) throw new Error('Connexion à votre compte MadBetMG en cours…');
   const [a, b] = path.split('/'), g = { p_game: a };
-  if (path === 'aviad/me') return { id: JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub };
   const map = { state: ['mb_crash_state', g], extra: ['mb_crash_extra', g], lists: ['mb_crash_lists', g],
     chat: ['mb_crash_say', { ...g, p_body: body?.text }], bet: ['mb_crash_bet', { ...g, p_stake: body?.stake, p_slot: body?.slot ?? 1, p_auto: body?.auto ?? null }],
     scratch: ['mb_scratch_play', { p_stake: body?.stake }], play: ['mb_casino_play', { p_game: body?.game, p_choice: String(body?.choice), p_stake: body?.stake }],
     chatList: ['mb_chat_list', g], react: ['mb_chat_react', { ...g, p_id: body?.id, p_emoji: body?.emoji }], ticket: ['mb_chat_ticket', { ...g, p_bet: body?.bet }], avatar: ['mb_avatar_set', { p_avatar: body?.avatar }],
     cancel: ['mb_crash_cancel', { p_bet: body?.betId }], cashout: ['mb_crash_cashout', { p_bet: body?.betId }] };
+  if (path === 'aviad/me') map.me = ['mb_my_id', {}];
   const call = map[b || a];
   if (!call) throw new Error('Fonction indisponible.');
   const r = await fetch('https://oxjmimvtnqzwzzgxfgbu.supabase.co/rest/v1/rpc/' + call[0], { method: 'POST',
     headers: { apikey: 'sb_publishable_MYXR0wBHSJvp9a9vLXZ6LA_izdFuMIP', Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(call[1]) });
   const j = await r.json().catch(() => null);
   if (!r.ok) throw new Error(j?.message || 'Erreur ' + r.status);
-  return j;
+  return path === 'aviad/me' ? { id: j } : j;
 }
 
 const say = text => { $('msg').textContent = text; };
