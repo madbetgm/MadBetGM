@@ -68,6 +68,7 @@ async function jeu(req, json) {
     json(200, { ...r, balance: j });
   } catch (e) { json(400, { error: e.message }); }
 }
+const live = require('./live.js')({ foot, cache, SB: () => SB });
 const every = Math.max(30, Number(process.env.LIVE_INTERVAL) || 900);
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -78,6 +79,8 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/api/login' && req.method === 'POST') return login(req, json);
     if (url.pathname === '/api/jeu' && req.method === 'POST') return jeu(req, json);
     if (url.pathname === '/api/jeu' && req.method === 'GET') return jeuData(req, url, json);
+    if (url.pathname === '/api/livebets') return json(200, await live.list());
+    if (url.pathname === '/api/livebet' && req.method === 'POST') return live.bet(req, json);
     if (url.pathname === '/api/streams') return json(200, JSON.parse(process.env.LIVE_STREAMS || '[]'));
     if (url.pathname === '/api/live') return json(200, await foot('fixtures?live=all', every));
     if (url.pathname === '/api/today') return json(200, await foot('fixtures?date=' + new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10) + '&timezone=Indian/Antananarivo', 3600));
