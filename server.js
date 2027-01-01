@@ -54,6 +54,19 @@ async function jeuData(req, url, json) {
     json(200, { balance: wallet[0]?.balance ?? 0, history });
   } catch { json(502, { error: 'Données indisponibles.' }); }
 }
+const { SHARED, draw } = require('./rounds.js');
+async function tour(req, url, json) {
+  try {
+    const service = process.env.SUPABASE_SERVICE_ROLE_KEY, id = Number(url.searchParams.get('id')), h = { apikey: service, Authorization: 'Bearer ' + service };
+    const me = await fetch(SB + '/auth/v1/user', { headers: { apikey: service, Authorization: req.headers.authorization || '' } });
+    if (!me.ok || !Number.isInteger(id)) return json(401, { error: 'Reconnectez-vous.' });
+    const uid = (await me.json()).id, [t] = await (await fetch(SB + `/rest/v1/mb_rounds?id=eq.${id}&user_id=eq.${uid}`, { headers: h })).json();
+    if (!t || Date.now() < (t.no + 1) * 30000) return json(425, { error: 'Tour en cours.' });
+    await fetch(SB + '/rest/v1/rpc/mb_round_settle', { method: 'POST', headers: h });
+    const [w] = await (await fetch(SB + `/rest/v1/cash_wallets?select=balance&user_id=eq.${uid}`, { headers: h })).json();
+    json(200, { ...draw(t.game, t.no, t.choice, t.stake), balance: w.balance });
+  } catch { json(502, { error: 'Résultat indisponible : consultez l’historique.' }); }
+}
 async function jeu(req, json) {
   try {
     const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -61,7 +74,16 @@ async function jeu(req, json) {
     const me = await fetch(SB + '/auth/v1/user', { headers: { apikey: service, Authorization: req.headers.authorization || '' } });
     if (!me.ok) return json(401, { error: 'Reconnectez-vous.' });
     let raw = ''; for await (const c of req) { raw += c; if (raw.length > 2000) throw new Error('Requête invalide.'); }
-    const { game, choice, stake } = JSON.parse(raw), r = play(game, choice, stake, n => randomInt(n));
+    const { game, choice, stake } = JSON.parse(raw);
+    if (SHARED.includes(game)) {
+      const now = Date.now() / 1000, no = Math.floor(now / 30);
+      if (now % 30 > 25) return json(400, { error: 'Mises fermées : attendez le tour suivant.' });
+      const p = await fetch(SB + '/rest/v1/rpc/mb_round_bet', { method: 'POST', headers: { apikey: service, Authorization: 'Bearer ' + service, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_user: (await me.json()).id, p_game: game, p_no: no, p_choice: String(choice), p_stake: stake, p_payout: draw(game, no, choice, stake).payout }) });
+      const id = await p.json(); if (!p.ok) return json(400, { error: id.message || 'Mise refusée.' });
+      return json(200, { ticket: id, wait: Math.ceil((no + 1) * 30 - now) + 1 });
+    }
+    const r = play(game, choice, stake, n => randomInt(n));
     const s = await fetch(SB + '/rest/v1/rpc/mb_jeu_regler', { method: 'POST', headers: { apikey: service, Authorization: 'Bearer ' + service, 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_user: (await me.json()).id, p_game: game, p_choice: String(choice), p_stake: stake, p_payout: r.payout }) });
     const j = await s.json(); if (!s.ok) return json(400, { error: j.message || 'Mise refusée.' });
@@ -81,6 +103,7 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/api/jeu' && req.method === 'GET') return jeuData(req, url, json);
     if (url.pathname === '/api/livebets') return json(200, await live.list());
     if (url.pathname === '/api/livebet' && req.method === 'POST') return live.bet(req, json);
+    if (url.pathname === '/api/tour') return tour(req, url, json);
     if (url.pathname === '/api/streams') return json(200, JSON.parse(process.env.LIVE_STREAMS || '[]'));
     if (url.pathname === '/api/live') return json(200, await foot('fixtures?live=all', every));
     if (url.pathname === '/api/today') return json(200, await foot('fixtures?date=' + new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10) + '&timezone=Indian/Antananarivo', 3600));
