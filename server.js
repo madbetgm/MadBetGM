@@ -100,7 +100,7 @@ async function pendingMatches() {
     { headers: { apikey: k, Authorization: 'Bearer ' + k }, signal: AbortSignal.timeout(9000) });
   return r.ok ? r.json() : [];
 }
-const oddsApi = require('./odds.js')({ status, pending: pendingMatches });
+const oddsApi = require('./odds.js')({ env: { ODDS_CACHE: path.join(require('node:os').tmpdir(), 'madbet-odds.json'), ...process.env }, status, pending: pendingMatches });
 const localDay = d => new Date(new Date(d).getTime() + 3 * 36e5).toISOString().slice(0, 10);
 async function oddsRoutes(p, json) {
   if (p.startsWith('/api/standings/')) return json(200, []);
@@ -108,7 +108,7 @@ async function oddsRoutes(p, json) {
   if (!list.length && status.error) return json(503, { error: 'Scores indisponibles pour le moment.' });
   if (p === '/api/live') return json(200, list.filter(f => f.fixture.status.short === 'LIVE'));
   if (p === '/api/today') return json(200, list.filter(f => localDay(f.fixture.date) === localDay(Date.now())));
-  if (p === '/api/upcoming') return json(200, list.filter(f => f.fixture.status.short === 'NS').slice(0, 30));
+  if (p === '/api/upcoming') return json(200, list.filter(f => f.fixture.status.short === 'NS').slice(0, 150));
   return json(200, list.find(f => f.fixture.id === Number(id?.[1])) || null);
 }
 const every = Math.max(30, Number(process.env.LIVE_INTERVAL) || 900);
