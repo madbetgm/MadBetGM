@@ -1,0 +1,105 @@
+// MadBetMG : fichiers statiques + API-Football (la clé reste ici, en cache).
+const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
+const root = path.join(__dirname, 'public'), cache = new Map();
+const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', svg: 'image/svg+xml', webp: 'image/webp' };
+async function foot(q, seconds) {
+  const hit = cache.get(q);
+  if (hit && Date.now() < hit.until) return hit.data;
+  const data = (async () => {
+    if (!process.env.API_FOOTBALL_KEY) throw new Error('Service des scores non configuré.');
+    const r = await fetch('https://v3.football.api-sports.io/' + q, { headers: { 'x-apisports-key': process.env.API_FOOTBALL_KEY }, signal: AbortSignal.timeout(9000) });
+    const j = await r.json(), errors = Object.values(j.errors || {});
+    if (!r.ok || errors.length) { console.error('[foot]', errors.join(' ') || r.status); throw new Error('Scores indisponibles pour le moment.'); }
+    return j.response;
+  })();
+  cache.set(q, { until: Date.now() + seconds * 1000, data });
+  return data;
+}
+const tries = new Map();
+async function login(req, json) {
+  try {
+    let raw = ''; for await (const c of req) { raw += c; if (raw.length > 2000) throw new Error(); }
+    const { phone, password } = JSON.parse(raw), key = String(phone).replace(/\D/g, '').replace(/^(261|0)/, ''), now = Date.now();
+    const t = tries.get(key)?.until > now ? tries.get(key) : { n: 0, until: now + 9e5 };
+    if (++t.n > 8) return json(429, { error: 'Trop de tentatives. Réessayez dans 15 minutes.' });
+    tries.set(key, t);
+    const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!service) return json(503, { error: 'Connexion indisponible pour le moment.' });
+    const post = (p, k, body) => fetch(SB + p, { method: 'POST', headers: { apikey: k, Authorization: 'Bearer ' + k, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(9000) });
+    const email = await (await post('/rest/v1/rpc/mb_phone_email', service, { p_phone: key })).json();
+    const r = typeof email === 'string' && await post('/auth/v1/token?grant_type=password', 'sb_publishable_-oanHZnx3xxKbzNLFEBHkA_5yfBDZya', { email, password });
+    if (!r || !r.ok) return json(401, { error: 'Numéro ou mot de passe incorrect.' });
+    const s = await r.json(); tries.delete(key);
+    json(200, { access_token: s.access_token, refresh_token: s.refresh_token });
+  } catch { json(400, { error: 'Connexion impossible. Réessayez.' }); }
+}
+const { play } = require('./public/casino/jeux.js'), { randomInt } = require('node:crypto');
+async function jeuData(req, url, json) {
+  try {
+    const service = process.env.SUPABASE_SERVICE_ROLE_KEY, game = url.searchParams.get('game') || '';
+    if (!service || !/^[a-z0-9]{1,12}$/.test(game)) return json(503, { error: 'Données indisponibles.' });
+    const me = await fetch(SB + '/auth/v1/user', { headers: { apikey: service, Authorization: req.headers.authorization || '' } });
+    if (!me.ok) return json(401, { error: 'Reconnectez-vous.' });
+    const id = (await me.json()).id, get = async p => { const r = await fetch(SB + '/rest/v1/' + p, { headers: { apikey: service, Authorization: 'Bearer ' + service } }); if (!r.ok) throw new Error(); return r.json(); };
+    const [wallet, history] = await Promise.all([get(`cash_wallets?select=balance&user_id=eq.${id}`), get(`mb_casino_plays?select=stake,payout,created_at&user_id=eq.${id}&game=eq.${game}&order=id.desc&limit=10`)]);
+    json(200, { balance: wallet[0]?.balance ?? 0, history });
+  } catch { json(502, { error: 'Données indisponibles.' }); }
+}
+async function jeu(req, json) {
+  try {
+    const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!service) return json(503, { error: 'Jeu indisponible pour le moment.' });
+    const me = await fetch(SB + '/auth/v1/user', { headers: { apikey: service, Authorization: req.headers.authorization || '' } });
+    if (!me.ok) return json(401, { error: 'Reconnectez-vous.' });
+    let raw = ''; for await (const c of req) { raw += c; if (raw.length > 2000) throw new Error('Requête invalide.'); }
+    const { game, choice, stake } = JSON.parse(raw), r = play(game, choice, stake, n => randomInt(n));
+    const s = await fetch(SB + '/rest/v1/rpc/mb_jeu_regler', { method: 'POST', headers: { apikey: service, Authorization: 'Bearer ' + service, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_user: (await me.json()).id, p_game: game, p_choice: String(choice), p_stake: stake, p_payout: r.payout }) });
+    const j = await s.json(); if (!s.ok) return json(400, { error: j.message || 'Mise refusée.' });
+    json(200, { ...r, balance: j });
+  } catch (e) { json(400, { error: e.message }); }
+}
+const every = Math.max(30, Number(process.env.LIVE_INTERVAL) || 900);
+http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  const json = (code, d) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(d)); };
+  try {
+    if (url.pathname === '/api/logos') return json(200, fs.existsSync(path.join(root, 'logos')) ? fs.readdirSync(path.join(root, 'logos')).filter(f => /\.(png|svg|webp)$/.test(f)) : []);
+    if (url.pathname === '/api/login' && req.method === 'POST') return login(req, json);
+    if (url.pathname === '/api/jeu' && req.method === 'POST') return jeu(req, json);
+    if (url.pathname === '/api/jeu' && req.method === 'GET') return jeuData(req, url, json);
+    if (url.pathname === '/api/streams') return json(200, JSON.parse(process.env.LIVE_STREAMS || '[]'));
+    if (url.pathname === '/api/live') return json(200, await foot('fixtures?live=all', every));
+    if (url.pathname === '/api/today') return json(200, await foot('fixtures?date=' + new Date().toISOString().slice(0, 10) + '&timezone=Indian/Antananarivo', 3600));
+    const m = url.pathname.match(/^\/api\/match\/(\d{1,10})$/);
+    if (m) return json(200, (await foot('fixtures?id=' + m[1], every))[0] || null);
+    let file = path.join(root, path.normalize(url.pathname));
+    if (url.pathname === '/') file = path.join(root, 'index.html');
+    if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return json(404, { error: 'Introuvable' });
+    res.writeHead(200, { 'Content-Type': (types[file.split('.').pop()] || 'application/octet-stream') + (/\.(png|webp)$/.test(file) ? '' : '; charset=utf-8') });
+    res.end(fs.readFileSync(file));
+  } catch (e) { json(502, { error: e.message }); }
+}).listen(process.env.PORT || 3000);
+
+// Synchronise les matchs réels (cotes avant match et scores) vers Supabase.
+const SB = 'https://ymgosggeiwtslfsvcmbc.supabase.co', SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY;
+async function syncFoot() {
+  const day = n => new Date(Date.now() + n * 864e5 + 3 * 36e5).toISOString().slice(0, 10), tz = '&timezone=Indian/Antananarivo';
+  const fixtures = [...await foot(`fixtures?date=${day(-1)}${tz}`, 3600), ...await foot(`fixtures?date=${day(0)}${tz}`, 3600)];
+  const odds = new Map();
+  for (const o of await foot(`odds?date=${day(0)}${tz}`, 3600)) {
+    const bets = o.bookmakers[0]?.bets || [], v = (id, name) => Number(bets.find(b => b.id === id)?.values.find(x => x.value === name)?.odd) || null;
+    const all = { 1: v(1, 'Home'), X: v(1, 'Draw'), 2: v(1, 'Away'), '+2.5': v(5, 'Over 2.5'), '-2.5': v(5, 'Under 2.5'), 'BTTS oui': v(8, 'Yes'), 'BTTS non': v(8, 'No') };
+    if (all[1] && all.X && all[2]) odds.set(o.fixture.id, Object.fromEntries(Object.entries(all).filter(e => e[1])));
+  }
+  const rows = fixtures.map(f => ({ ext: f.fixture.id, league: f.league.name, home: f.teams.home.name, away: f.teams.away.name,
+    starts: f.fixture.date, odds: odds.has(f.fixture.id) ? { ...odds.get(f.fixture.id), hl: f.teams.home.logo, al: f.teams.away.logo } : null, sh: f.score.fulltime.home, sa: f.score.fulltime.away,
+    done: ['FT', 'AET', 'PEN'].includes(f.fixture.status.short), void: ['PST', 'CANC', 'ABD', 'AWD', 'WO'].includes(f.fixture.status.short) }));
+  const r = await fetch(SB + '/rest/v1/rpc/mb_foot_sync', { method: 'POST',
+    headers: { apikey: SERVICE, Authorization: 'Bearer ' + SERVICE, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_rows: rows }) });
+  if (!r.ok) throw new Error('Supabase ' + r.status);
+}
+if (SERVICE && process.env.API_FOOTBALL_KEY) {
+  const run = () => syncFoot().catch(e => console.error('[sync]', e.message));
+  run(); setInterval(run, Math.max(600, Number(process.env.FOOT_SYNC) || 7200) * 1000);
+} else console.warn('[sync] désactivé : SUPABASE_SERVICE_ROLE_KEY ou API_FOOTBALL_KEY manquante');
