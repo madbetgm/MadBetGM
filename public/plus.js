@@ -12,7 +12,13 @@ let page=0;
 const av=n=>`<span class="av2" style="background:hsl(${[...String(n)].reduce((a,c)=>a+c.charCodeAt(0),0)%360} 60% 40%)">${E(String(n||'?').slice(0,2).toUpperCase())}</span>`;
 const logoIcon=(n,c)=>`<i class="brand-i" style="background:${c};--u:url(https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/${n}.svg)"></i>`;
 const contacts=`<a class="ct" href="https://wa.me/message/AMFB2CONDNXYA1" target="_blank" rel="noopener">${logoIcon('whatsapp','#25d366')}WhatsApp</a><a class="ct" href="mailto:madbet.mg@gmail.com?subject=Service%20client%20MadBet">${logoIcon('gmail','#ea4335')}E-mail</a>`;
+// La fenêtre s’ouvre toujours : WhatsApp et e-mail restent disponibles même si la base répond mal.
 async function support(){
+ const top=isAdmin?'<h2>📥 Service client</h2>':`<h2>💬 Service client</h2><div class="row">${contacts}</div>`;
+ popup(top+'<small>Chargement…</small>');
+ try{await thread()}catch(x){console.error(x);const missing=x.code==='PGRST202'||/Could not find|does not exist/.test(x.message);
+  popup(top+empty('La messagerie est momentanément indisponible.')+(isAdmin?card(`<b>Détail pour l’administrateur</b><p><small>${E(x.message)}</small></p>${missing?'<p>Exécutez dans Supabase SQL Editor : 30-plus.sql, puis 31, 32 et 33.</p>':''}`):''))}}
+async function thread(){
  if(isAdmin&&!chatUser){const d=await rpc('mb_support_inbox',{p_page:page}),n=Math.max(1,Math.ceil(d.total/10));
   popup(`<h2>📥 Boîte de réception</h2><small>${Number(d.total)} conversation(s)</small>`+(d.items.map(t=>`<button class="mail ${t.unread?'new':''}" data-p="thread:${t.user_id}">${av(t.full_name||t.code)}<span><b>ID ${E(t.code)} · ${t.phone?'0'+E(t.phone):'—'}</b><small>${E(t.full_name||'')}</small><small>${E(t.body||'📷 Photo')}</small></span><small>${when(t.at)}${t.unread?`<em>${Number(t.unread)}</em>`:''}</small></button>`).join('')||empty('Aucun message.'))+`<div class="row">${page?P('page:-1','‹ Précédent'):''}<small>Page ${page+1}/${n}</small>${page+1<n?P('page:1','Suivant ›'):''}</div>`);return}
  const l=await rpc('mb_support_list',{p_user:chatUser});
