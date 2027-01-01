@@ -11,7 +11,7 @@ let chatUser=null,photo=null,ready=[],off={};
 let page=0;
 const av=n=>`<span class="av2" style="background:hsl(${[...String(n)].reduce((a,c)=>a+c.charCodeAt(0),0)%360} 60% 40%)">${E(String(n||'?').slice(0,2).toUpperCase())}</span>`;
 const logoIcon=(n,c)=>`<i class="brand-i" style="background:${c};--u:url(https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/${n}.svg)"></i>`;
-const contacts=`<a class="ct" href="https://wa.me/message/AMFB2CONDNXYA1" target="_blank" rel="noopener">${logoIcon('whatsapp','#25d366')}WhatsApp</a><a class="ct" href="mailto:madbet.mg@gmail.com?subject=Service%20client%20MadBet">${logoIcon('gmail','#ea4335')}E-mail</a>`;
+const contacts=`<a class="ct" href="https://wa.me/message/AMFB2CONDNXYA1" target="_blank" rel="noopener">${logoIcon('whatsapp','#25d366')}WhatsApp</a><a class="ct" href="mailto:adminmadbetmg@gmail.com?subject=Service%20client%20MadBet">${logoIcon('gmail','#ea4335')}E-mail</a>`;
 // La fenêtre s’ouvre toujours : WhatsApp et e-mail restent disponibles même si la base répond mal.
 async function support(){
  const top=isAdmin?'<h2>📥 Service client</h2>':`<h2>💬 Service client</h2><div class="row">${contacts}</div>`;
@@ -39,7 +39,7 @@ function buildCombos(open){const used=new Set(),out=[];
  return out}
 async function combine(){const d=await rpc('mb_sport_list',{p_kind:'foot'});
  
- ready=buildCombos(d.open);
+ ready=buildCombos(uniq(d.open));
  popup('<h2>🧩 Combiné prêt</h2><small>Plus la cote est haute, moins le combiné a de chances de passer.</small>'+(ready.map((r,i)=>card(`<div class="row"><b>${r.name}</b><b class="g">Cote ${r.t.toFixed(2)}</b></div>${r.legs.map(x=>`<div class="line"><small>${E(x.m.home)} – ${E(x.m.away)} · ${x.k} @${x.o.toFixed(2)}</small></div>`).join('')}${P('use:'+i,'Choisir',1)}`)).join('')||empty('Pas assez de matchs ouverts pour le moment.')))}
 const coupon=()=>popup('<h2>🎫 Code coupon</h2><input id="code" maxlength="8" placeholder="MB7K2Q" autocapitalize="characters" aria-label="Code">'+P('load','Charger le coupon',1)+'<small>Pour partager : ajoutez des matchs à votre coupon puis « Créer un code ».</small>');
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-p]');if(!el)return;const [k,v]=el.dataset.p.split(':');
@@ -49,7 +49,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-p]'
  else if(k==='send'){const f=$('#sf').files[0];await rpc('mb_support_send',{p_body:$('#sm').value,p_image:f?await shrink(f):null,p_user:chatUser});await support()}
  else if(k==='promoset'){await rpc('mb_promo_set',{p_min:Number($('#pmin').value),p_bonus:Number($('#pbon').value)});await promos()}
  else if(k==='use'){slip.clear();for(const x of ready[v].legs)load(x.m.id,{...x.m,hl:x.m.odds.hl,al:x.m.odds.al},x.k);drawSlip();openSlip()}
- else if(k==='share'){const c=await rpc('mb_coupon_create',{p_picks:[...slip].map(([id,p])=>({id:Number(id),pick:p.pick}))});el.textContent='Code : '+c+' (copié)';navigator.clipboard?.writeText(c).catch(()=>{})}
+ else if(k==='share'){const c=await rpc('mb_coupon_create',{p_picks:[...slip].map(([id,p])=>({id:Number(id),pick:p.pick}))});showCode(c)}
  else if(k==='load'){const l=await rpc('mb_coupon_load',{p_code:$('#code').value});if(!l.length)throw Error('Compte : code introuvable, ou tous les matchs ont commencé.');slip.clear();for(const m of l)load(m.id,{...m,hl:m.odds.hl,al:m.odds.al},m.pick);drawSlip();openSlip()}
  }catch(x){const m=$('#err');if(m&&dlg.open)m.textContent=fr(x.message);else alert(fr(x.message))}el.disabled=false});
 // Alerte de nouveau message (admin et joueur), avec compteur dans le tableau de bord.
