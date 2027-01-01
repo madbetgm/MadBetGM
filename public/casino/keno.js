@@ -29,7 +29,7 @@ function fakeState() {
 }
 async function rpc(fn, body) {
   if (!token) throw new Error('Connectez-vous pour jouer en Réel.');
-  const r = await fetch('https://ymgosggeiwtslfsvcmbc.supabase.co/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: 'sb_publishable_-oanHZnx3xxKbzNLFEBHkA_5yfBDZya', Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const r = await fetch('https://oxjmimvtnqzwzzgxfgbu.supabase.co/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: 'sb_publishable_MYXR0wBHSJvp9a9vLXZ6LA_izdFuMIP', Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
   const t = await r.text(), j = t ? JSON.parse(t) : null; if (!r.ok) throw new Error(j?.message || 'Erreur'); return j;
 }
 function paint(draw = []) {

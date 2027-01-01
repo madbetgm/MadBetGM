@@ -86,8 +86,8 @@ async function api(path, body) {
     cancel: ['mb_crash_cancel', { p_bet: body?.betId }], cashout: ['mb_crash_cashout', { p_bet: body?.betId }] };
   const call = map[b || a];
   if (!call) throw new Error('Fonction indisponible.');
-  const r = await fetch('https://ymgosggeiwtslfsvcmbc.supabase.co/rest/v1/rpc/' + call[0], { method: 'POST',
-    headers: { apikey: 'sb_publishable_-oanHZnx3xxKbzNLFEBHkA_5yfBDZya', Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(call[1]) });
+  const r = await fetch('https://oxjmimvtnqzwzzgxfgbu.supabase.co/rest/v1/rpc/' + call[0], { method: 'POST',
+    headers: { apikey: 'sb_publishable_MYXR0wBHSJvp9a9vLXZ6LA_izdFuMIP', Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(call[1]) });
   const j = await r.json().catch(() => null);
   if (!r.ok) throw new Error(j?.message || 'Erreur ' + r.status);
   return j;
@@ -382,8 +382,8 @@ function setMode(next) {
 addEventListener('DOMContentLoaded', () => { showLobby(); frame(); askToken(); });
 
 async function table(query) {
-  const r = await fetch('https://ymgosggeiwtslfsvcmbc.supabase.co/rest/v1/' + query + 'select=*&order=created_at.desc&limit=30', {
-    headers: { apikey: 'sb_publishable_-oanHZnx3xxKbzNLFEBHkA_5yfBDZya', Authorization: 'Bearer ' + token } });
+  const r = await fetch('https://oxjmimvtnqzwzzgxfgbu.supabase.co/rest/v1/' + query + 'select=*&order=created_at.desc&limit=30', {
+    headers: { apikey: 'sb_publishable_MYXR0wBHSJvp9a9vLXZ6LA_izdFuMIP', Authorization: 'Bearer ' + token } });
   if (!r.ok) throw new Error('Historique indisponible.');
   return r.json();
 }
