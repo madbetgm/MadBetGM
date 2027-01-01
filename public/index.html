@@ -46,7 +46,16 @@ const icon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 let foot='live',slip=new Map(),matches=new Map(),combos=[];
 const close='<button data-a="close">Fermer</button>';
 const popup=h=>{dlg.className='';dlg.innerHTML=h+'<p id="err" role="alert"></p>'+close;if(!dlg.open)dlg.showModal()};
-const cash=v=>popup(`<h2>${v==='deposit'?'Dépôt':'Retrait'}</h2><p>Ce service n’est pas encore disponible dans l’application. Écrivez au service client.</p><a class="call" href="mailto:madbet.mg@gmail.com">Contacter le service client</a>`);
+const PAY={mvola:'MVola',orange:'Orange Money',airtel:'Airtel Money'};
+const cash=async v=>{const dep=v==='deposit',title=dep?'Dépôt':'Retrait';try{
+ const l=ok(await sb.rpc('mb_cash_methods')).filter(m=>m.number);
+ if(!l.length)return popup(`<h2>${title}</h2><p>Ce service n’est pas encore disponible.</p>`);
+ popup(`<h2>${title}</h2>${dep?'<p>Envoyez d’abord l’argent à l’un de ces numéros, puis saisissez la référence reçue par SMS.</p>'+l.map(m=>card(`<b>${PAY[m.method]}</b><br>${E(m.number)} <small>${E(m.holder)}</small>`)).join(''):'<p>L’argent sera envoyé au numéro de votre compte.</p>'}<select id="cm" aria-label="Moyen de paiement">${l.map(m=>`<option value="${m.method}">${PAY[m.method]}</option>`).join('')}</select><input id="ca" type="number" inputmode="numeric" min="${dep?1000:5000}" max="2000000" placeholder="Montant (Ar)" aria-label="Montant">${dep?'<input id="cr" maxlength="40" placeholder="Référence de transaction" aria-label="Référence">':''}<button id="cgo" class="gold">Envoyer la demande</button>`);
+ const go=$('#cgo');go.onclick=async()=>{go.disabled=true;try{
+  ok(await sb.rpc('mb_cash_request',{p_kind:v,p_method:$('#cm').value,p_amount:Math.floor(Number($('#ca').value)),p_reference:dep?$('#cr').value:null}));
+  popup(`<h2>${title}</h2><p>Demande envoyée. Suivez son statut dans Transactions.</p>`);render();
+ }catch(e){$('#err').textContent=e.message;go.disabled=false}};
+}catch(e){popup(`<h2>${title}</h2><p>${E(e.message)}</p>`)}};
 const details=async id=>{const f=await get('/api/match/'+Number(id));popup(f?`<h2>${E(f.league.name)}</h2><small>${E(when(f.fixture.date))}</small>${['home','away'].map(k=>`<div class="row team"><span>${logoOf(f.teams[k].logo,f.teams[k].name)} <b>${E(f.teams[k].name)}</b></span><b>${f.goals[k]??'–'}</b></div>`).join('')}${(f.events||[]).map(e=>`<div class="line"><small>${Number(e.time.elapsed)}′ ${E(e.team.name)} · ${E(e.player.name||'')} (${E(e.detail)})</small></div>`).join('')}`:'<p>Match introuvable.</p>')};
 async function sport(kind){const d=ok(await sb.rpc('mb_sport_list',{p_kind:kind}));let league='';
  return (d.open.map(m=>{matches.set(String(m.id),m);const head=m.league!==league?`<h2>${E(league=m.league)}</h2>`:'';return head+card(`<div class="row"><b>${logoOf(m.odds.hl,m.home)} ${E(m.home)} – ${logoOf(m.odds.al,m.away)} ${E(m.away)}</b><small class="g">${new Date(m.starts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</small></div>`+[['1','X','2'],['+2.5','-2.5'],['BTTS oui','BTTS non']].map(g=>`<div class="odds">${g.filter(k=>m.odds[k]).map(k=>`<button data-a="pick:${Number(m.id)}:${k}" class="${slip.get(String(m.id))?.pick===k?'gold':''}"><small>${k}</small><b>${Number(m.odds[k]).toFixed(2)}</b></button>`).join('')}</div>`).join(''))}).join('')||empty('Aucun match ouvert aux paris.'))+(d.results.length?'<h2>Résultats</h2>'+card(d.results.map(r=>`<div class="line row"><span>${E(r.home)} – ${E(r.away)}</span><b>${Number(r.sh)} : ${Number(r.sa)}</b></div>`).join('')):'')}
