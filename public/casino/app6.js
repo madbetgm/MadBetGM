@@ -89,7 +89,7 @@ function settings(key) {
     : '<p>Tirage aléatoire au moment de la mise. Ce jeu n’a pas encore de vérification Provably Fair.</p>';
   dlg.innerHTML = `<header class="phead"><span id="ava"></span><div><small>Paramètres · ${name}</small><b id="myid">…</b><small>ID non modifiable</small></div></header>` +
     part('Avatar', '<div id="avas"></div>') + part(`Mes mises sur ${name}`, '<div id="myhist">Chargement…</div>', true) +
-    part('Règles et pourcentages', `<p>${crash ? 'Misez avant le départ et encaissez avant la chute : gain = mise × coefficient. Dans « Toutes les mises », tout ce qui est sous l’en-tête 🤖 vient de robots (ID commençant par 2), pas de personnes : ils ne misent aucun argent réel, et leurs mises et gains affichés sont fictifs. ' : ''}${HOW[key]}</p>${odds}`) +
+    part('Règles et pourcentages', `<p>${crash ? 'Misez avant le départ et encaissez avant la chute : gain = mise × coefficient. Découvrez les règles du jeu ! Consultez les conditions, les mises autorisées et les pourcentages avant de participer. Votre compréhension garantit une meilleure expérience sur MadBetMG. ' : ''}${HOW[key]}</p>${odds}`) +
     part('Mises et limites', '<div class="cells"><div><small>Mise minimale</small><b>100 MGA</b></div><div><small>Mise maximale</small><b>500 000 MGA</b></div></div>') +
     part('Jeu responsable', '<p>Réservé aux 18 ans et plus. Fixez un budget avant de jouer.</p><p>Ne jouez jamais pour récupérer une perte, et faites des pauses.</p>') +
     part('Aide et contact', '<p>Pour toute question sur un ticket, un dépôt ou un retrait :</p><p><a href="mailto:adminmadbetmg@gmail.com">adminmadbetmg@gmail.com</a></p>') +
