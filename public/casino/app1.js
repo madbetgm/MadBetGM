@@ -116,7 +116,10 @@ async function poll() {
     render();
     $('intro').hidden = true;
   } catch (e) { say(e.message); $('intro').hidden = true; }
-  clearTimeout(timer); timer = setTimeout(poll, 1000);
+  clearTimeout(timer);
+  // En vol : 1 s (le crash reste secret côté serveur). Sinon : signal temps réel + échéance.
+  const left = state?.phase === 'betting' ? Date.parse(state.starts_at) - Date.now() - offset + 50 : state?.phase === 'crashed' ? 1500 : 1000;
+  timer = setTimeout(poll, Math.max(200, Math.min(3000, left || 1000)));
 }
 const live = () => Math.max(1, Math.floor(Math.exp(state.rate * (Date.now() + offset - Date.parse(state.starts_at)) / 1000) * 100) / 100);
 const line = (box, text, tag = 'div', cls = '') => { const d = document.createElement(tag); d.textContent = text; d.className = cls; box.append(d); };
@@ -148,8 +151,11 @@ async function extra() {
     $('total').textContent = `${t === 'all' ? `Top 20 des mises sur ${x.totals?.players ?? rows.length}${x.totals?.simulated ? ' (simulation)' : ''}` : `${rows.length} mise(s)`} · gains affichés : ${fmt(rows.reduce((n, b) => n + gain(b), 0))} MGA`;
     await renderChat(g, md, x.chat);
   } catch (e) { say(e.message); }
-  clearTimeout(extraTimer); extraTimer = setTimeout(extra, 1000);
+  clearTimeout(extraTimer); extraTimer = setTimeout(extra, 5000);
 }
+const inGame = () => document.body.dataset.view !== 'lobby' && mode === 'real';
+mbRT(['mb_crash_bets', 'mb_crash_rounds'], () => { if (inGame()) { poll(); extra(); } });
+mbRT(['mb_crash_chat'], () => { if (inGame()) extra(); });
 [...$('tabs').children].forEach(b => b.onclick = () => {
   tab = b.dataset.t; [...$('tabs').children].forEach(x => x.classList.toggle('on', x === b)); $('feed').replaceChildren(); extra();
 });

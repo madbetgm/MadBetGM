@@ -104,7 +104,8 @@ window.showRound = x => {
   const box = el('div', 'proofbox'), close = el('button', '', 'Fermer'); box.id = 'detail2';
   box.append(...proofCard(x)); close.onclick = () => sheet.close(); sheet.replaceChildren(box, close); sheet.showModal();
 };
-setInterval(() => { if (document.body.dataset.view === 'history') history(); }, 1000);
+setInterval(() => { if (document.body.dataset.view === 'history') history(); }, 5000);
+mbRT(['mb_crash_bets', 'mb_crash_rounds'], () => { if (document.body.dataset.view === 'history') history(); });
 [...bar.children].forEach(b => b.onclick = () => view(b.dataset.v));
 window.showLobby = () => view('lobby');
 window.inLobby = () => document.body.dataset.view === 'lobby';
