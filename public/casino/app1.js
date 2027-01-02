@@ -66,7 +66,7 @@ let crashAt = 0;
 const $ = id => document.getElementById(id);
 const fmt = n => Number(n || 0).toLocaleString('fr-FR');
 const boxes = [];
-let mode = 'real', token = null, game = 'aviad', state = null, offset = 0, timer, extraTimer, introTimer, busy = false, audio = null, sound = false, lastPhase = '';
+let mode = 'real', token = null, game = 'aviad', state = null, offset = 0, timer, extraTimer, introTimer, pending = [false, false], audio = null, sound = false, lastPhase = '';
 
 // Le jeton vient de l'application parente (jamais dans l'URL).
 addEventListener('message', e => {
@@ -106,6 +106,7 @@ const say = text => { $('msg').textContent = text; };
 async function poll() {
   clearTimeout(timer);
   if (mode === 'real' && !token) return;
+  if (document.hidden) { timer = setTimeout(poll, 1000); return; }
   const wanted = game, m = mode;
   try {
     const s = await api(wanted + '/state');
@@ -125,6 +126,7 @@ async function extra() {
   clearTimeout(extraTimer);
   const g = game, t = tab, md = mode;
   if (md === 'real' && !token) return;
+  if (document.hidden) { extraTimer = setTimeout(extra, 1000); return; }
   try {
     const x = await api(g + '/extra'), l = t === 'all' ? null : await api(g + '/lists');
     if (g !== game || t !== tab || md !== mode) return;
@@ -142,20 +144,8 @@ async function extra() {
     const row = (cells, cls) => { const d = document.createElement('div'); d.className = 'row ' + cls; cells.forEach(c => line(d, c, 'span')); $('feed').append(d); };
     row([t === 'mine' ? 'Tour' : 'ID', 'Mise', 'X', 'Gain'], 'head');
     rows.forEach(b => row([b.player ? mask(b.player) : `n° ${b.round_no}`, fmt(b.stake), b.multiplier ? Number(b.multiplier).toFixed(2) + 'x' : status[b.status] || '—', gain(b) ? fmt(gain(b)) : '—'], gain(b) ? 'win' : ''));
-    let bots = [];
-    if (md === 'real' && state) {
-      const ph = state.phase, m = ph === 'crashed' ? Number(state.crash_point) : ph === 'betting' ? 1 : live();
-      const left = (Date.parse(state.starts_at) - Date.now() - offset) / 1000;
-      bots = botBets(g, state.round_no, ph, m, ph === 'betting' ? Math.max(.2, Math.min(1, 1 - left / 5)) : 1);
-      if (t === 'all') {
-        const head = document.createElement('div'); head.className = 'bot-head';
-        head.textContent = `⏳ Total des joueurs : ${bots.filter(b => b.status === 'pending').length} / ${bots.length}`; $('feed').append(head);
-        [...bots].sort((a, b) => b.stake - a.stake).slice(0, 30).forEach(b => row([b.name, fmt(b.stake), b.multiplier ? b.multiplier.toFixed(2) + 'x' : status[b.status], gain(b) ? fmt(gain(b)) : '—'], gain(b) ? 'win' : ''));
-      }
-    }
-    if (!rows.length && !(t === 'all' && bots.length)) line($('feed'), md === 'real' && t === 'all' ? 'Aucune mise sur ce tour. Soyez le premier.' : 'Aucune mise pour le moment.');
+    if (!rows.length) line($('feed'), md === 'real' && t === 'all' ? 'Aucune mise sur ce tour. Soyez le premier.' : 'Aucune mise pour le moment.');
     $('total').textContent = `${t === 'all' ? `Top 20 des mises sur ${x.totals?.players ?? rows.length}${x.totals?.simulated ? ' (simulation)' : ''}` : `${rows.length} mise(s)`} · gains affichés : ${fmt(rows.reduce((n, b) => n + gain(b), 0))} MGA`;
-    if (t === 'all' && bots.length) $('total').textContent = `${x.totals?.players ?? rows.length} joueur(s) réel(s)`;
     await renderChat(g, md, x.chat);
   } catch (e) { say(e.message); }
   clearTimeout(extraTimer); extraTimer = setTimeout(extra, 1000);
@@ -179,7 +169,7 @@ function render() {
     btn.classList.toggle('cash', cash);
     const cancel = b?.status === 'pending' && state.phase === 'betting';
     btn.classList.toggle('cancel', cancel);
-    btn.disabled = busy || (b ? !(cash || cancel) : state.phase !== 'betting');
+    btn.disabled = pending[i] || (b ? !(cash || cancel) : state.phase !== 'betting');
     btn.textContent = !b ? `Miser ${fmt(box.querySelector('input').value)} MGA` : cash ? `Encaisser ${fmt(Math.floor(b.stake * live()))} MGA`
       : b.status === 'won' ? `Gagné : ${fmt(b.payout)} MGA` : b.status === 'lost' ? 'Perdu' : cancel ? 'Annuler' : 'Mise placée';
   });
@@ -327,17 +317,19 @@ function frame(ts = 0) {
 async function act(i) {
   const b = state?.my_bets.find(x => x.slot === i + 1);
   const [stake, auto] = [...boxes[i].querySelectorAll('input[type=number]')].map(x => Number(x.value));
-  busy = true; render();
+  if (pending[i] || !state) return false;
+  pending[i] = true; render();
+  const betting = state.phase === 'betting';
   let ok = true;
   try {
     if (b) {
-      await api(state.phase === 'betting' ? 'cancel' : 'cashout', { betId: b.id });
-      if (state.phase === 'betting') boxes[i].querySelector('[type=checkbox]').checked = false;
+      await api(betting ? 'cancel' : 'cashout', { betId: b.id });
+      if (betting) boxes[i].querySelector('[type=checkbox]').checked = false;
     }
     else await api(game + '/bet', { stake, slot: i + 1, auto: auto || null });
     say('');
   } catch (e) { say(e.message); ok = false; }
-  busy = false; await poll();
+  await poll(); pending[i] = false; if (state) render();
   return ok;
 }
 function intro(id) {
@@ -379,7 +371,7 @@ for (const [id, [name, icon]] of Object.entries(GAMES)) {
   const c = box.querySelector('[type=checkbox]'); let done = '';
   setInterval(async () => {
     const key = game + state?.round_no;
-    if (!c.checked || busy || state?.phase !== 'betting' || done === key || state.my_bets.some(b => b.slot === i + 1)) return;
+    if (!c.checked || pending[i] || state?.phase !== 'betting' || done === key || state.my_bets.some(b => b.slot === i + 1)) return;
     done = key; if (!await act(i)) c.checked = false;
   }, 300);
 });
@@ -391,7 +383,7 @@ $('say').onsubmit = async e => {
 // Démo / Réel. Changement refusé tant qu'une mise est en cours.
 function setMode(next) {
   if (next === mode) return;
-  if (busy || state?.my_bets.some(b => b.status === 'pending')) return say('Terminez ou annulez votre mise avant de changer de mode.');
+  if (pending.some(Boolean) || state?.my_bets.some(b => b.status === 'pending')) return say('Terminez ou annulez votre mise avant de changer de mode.');
   mode = next; document.body.dataset.mode = mode;
   [...$('mode').children].forEach(b => b.classList.toggle('on', b.dataset.m === mode));
   $('balance').textContent = '—';

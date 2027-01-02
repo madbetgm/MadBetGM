@@ -37,7 +37,7 @@ async function balance() {
 }
 function view(v, force) {
   if (v === 'lobby') {
-    if (busy) return;
+    if (pending.some(Boolean)) return;
     if (!force && state?.my_bets.some(b => b.status === 'pending')) return quit.showModal();
     clearTimeout(timer); clearTimeout(extraTimer); clearTimeout(introTimer); $('intro').hidden = true; state = null; say('');
     boxes.forEach(b => { b.querySelector('[type=checkbox]').checked = false; });
