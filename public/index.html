@@ -278,7 +278,14 @@ setInterval(refreshHome,30000);
 window.mbRT?.(['mb_matches','mb_news','mb_promo'],refreshHome);
 setInterval(checkAdmin,10000);
 // Admin en temps réel, sans effacer une saisie en cours.
-window.mbRT?.(['cash_transactions','mb_support'],()=>{if(!session)return;checkAdmin();
+// Solde et suspension : la page n'est redessinée que si son propre compte change.
+const mbTyping=()=>[...document.querySelectorAll('#app input,#app textarea')].some(e=>e===document.activeElement||e.value!==e.defaultValue);
+let mbMine='';
+window.mbRT?.(['cash_wallets','profiles'],async()=>{if(!session)return;checkAdmin();
+ const p=await sb.from('profiles').select('role,is_suspended').eq('user_id',session.user.id).maybeSingle(),key=session.user.id+JSON.stringify([await balance(),p.data]);
+ if(key===mbMine)return;mbMine=key;if(['home','account'].includes(tab)&&!dlg.open&&!mbTyping())render()});
+window.mbRT?.(['mb_matches'],()=>{if(session&&['live','builder'].includes(tab)&&!dlg.open&&!mbTyping())render()});
+window.mbRT?.(['cash_transactions','mb_support','profiles'],()=>{if(!session)return;checkAdmin();
  const typing=[...document.querySelectorAll('#app input,#app textarea')].some(e=>e===document.activeElement||e.value!==e.defaultValue);
  if(tab==='admin'&&!dlg.open&&!typing)render()});
 $('#adn').onclick=()=>{$('#adn').hidden=true;dlg.open&&dlg.close();tab='admin';adm='demandes';render()};

@@ -75,7 +75,7 @@ const by={};for(const m of d.matches){if(!m.odds&&IX[m.id]?.odds&&!m.s)m.odds=IX
 tickets=d.tickets.map(t=>({stake:t.stake,c:+t.total,legs:t.legs,state:t.status=='won'?'Gagné : '+ar(t.payout):t.status=='lost'?'Perdu':'En attente'}))}catch(e){msg=e.message}draw()}
 addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin||e.data?.type!=='crash-token')return;const first=!token;token=e.data.token;if(first)load()});
 parent.postMessage({type:'crash-ready'},'*');
-window.mbRT?.(['mb_v_matches','mb_v_tickets'],()=>load());
+window.mbRT?.(['mb_v_matches','mb_v_tickets','cash_wallets'],()=>load());
 const NF=Object.fromEntries('France:FR,Brésil:BR,Argentine:AR,Espagne:ES,Allemagne:DE,Portugal:PT,Pays-Bas:NL,Maroc:MA,Japon:JP,Belgique:BE,Croatie:HR,Uruguay:UY,États-Unis:US,Mexique:MX,Sénégal:SN,Égypte:EG,Nigeria:NG,Algérie:DZ,Cameroun:CM,Côte d’Ivoire:CI,Ghana:GH,Tunisie:TN,Mali:ML,Madagascar:MG,Afrique du Sud:ZA,RD Congo:CD,Burkina:BF,Guinée:GN,Zambie:ZM'.split(',').map(x=>{const[n,c]=x.split(':');return[n,String.fromCodePoint(...[...c].map(l=>127397+l.charCodeAt()))]}));NF.Angleterre='🏴󠁧󠁢󠁥󠁮󠁧󠁿';
 const slug=n=>n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 let LOGOS={};fetch('/api/logos').then(r=>r.json()).then(l=>{for(const f of l)LOGOS[f.replace(/\.\w+$/,'')]=f;draw()}).catch(()=>{});
