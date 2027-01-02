@@ -1,5 +1,5 @@
 -- Le serveur fait avancer les tours. Relançable. À exécuter après 39-realtime.sql.
-create or replace function public.mb_crash_tick() returns int
+create or replace function public.mb_crash_tick_rt() returns int
 language plpgsql security definer set search_path='' as $f$
 declare g text; r public.mb_crash_rounds; due timestamptz; nxt timestamptz;
 begin
@@ -19,8 +19,8 @@ begin
   end if;
   return greatest(50,least(500,coalesce(extract(epoch from (nxt-clock_timestamp()))*1000,500)))::int;
 end $f$;
-revoke all on function public.mb_crash_tick() from public, anon, authenticated;
-grant execute on function public.mb_crash_tick() to service_role;
+revoke all on function public.mb_crash_tick_rt() from public, anon, authenticated;
+grant execute on function public.mb_crash_tick_rt() to service_role;
 do $$ declare t text; op text; begin
   foreach t in array array['mb_chat_reactions','mb_news','mb_promo'] loop
     foreach op in array array['insert','update','delete'] loop
