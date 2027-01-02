@@ -89,7 +89,34 @@ function settings(key) {
     : '<p>Tirage aléatoire au moment de la mise. Ce jeu n’a pas encore de vérification Provably Fair.</p>';
   dlg.innerHTML = `<header class="phead"><span id="ava"></span><div><small>Paramètres · ${name}</small><b id="myid">…</b><small>ID non modifiable</small></div></header>` +
     part('Avatar', '<div id="avas"></div>') + part(`Mes mises sur ${name}`, '<div id="myhist">Chargement…</div>', true) +
-    part('Règles et pourcentages', `<p>${crash ? 'Misez avant le départ et encaissez avant la chute : gain = mise × coefficient. Dans « Toutes les mises », tout ce qui est sous l’en-tête 🤖 vient de robots (ID commençant par 2), pas de personnes : ils ne misent aucun argent réel, et leurs mises et gains affichés sont fictifs. ' : ''}${HOW[key]}</p>${odds}`) +
+    part('Règles et pourcentages', `<p>${crash ? 'Créer une interface premium, moderne et transparente dédiée aux règles des jeux et aux pourcentages sur MadBet.
+
+1. Règles des jeux
+
+- Présenter clairement les règles de chaque jeu.
+- Expliquer le fonctionnement, les conditions de participation et les objectifs.
+- Indiquer les mises minimales et maximales.
+- Expliquer les conditions de gains et de pertes.
+- Ajouter des exemples simples pour faciliter la compréhension.
+- Chaque jeu doit avoir ses propres règles détaillées.
+
+2. Pourcentages
+
+- Afficher les pourcentages de redistribution, les taux de commission et les éventuels frais applicables.
+- Présenter clairement le RTP (Return To Player) lorsqu'il est applicable.
+- Indiquer les probabilités réelles lorsqu'elles sont connues et vérifiables.
+- Ne jamais afficher de pourcentages inventés ou trompeurs.
+- Préciser que les pourcentages ne garantissent jamais un gain individuel.
+
+3. Design et organisation
+
+- Interface sombre, élégante et premium.
+- Présentation claire avec des sections bien séparées.
+- Ajouter des icônes, des animations discrètes et des tableaux explicatifs.
+- Interface responsive adaptée aux téléphones et ordinateurs.
+- Informations accessibles à tous les utilisateurs.
+
+Objectif : garantir une expérience de jeu transparente, professionnelle et compréhensible, afin que chaque joueur puisse connaître les règles et les pourcentages avant de participer. ' : ''}${HOW[key]}</p>${odds}`) +
     part('Mises et limites', '<div class="cells"><div><small>Mise minimale</small><b>100 MGA</b></div><div><small>Mise maximale</small><b>500 000 MGA</b></div></div>') +
     part('Jeu responsable', '<p>Réservé aux 18 ans et plus. Fixez un budget avant de jouer.</p><p>Ne jouez jamais pour récupérer une perte, et faites des pauses.</p>') +
     part('Aide et contact', '<p>Pour toute question sur un ticket, un dépôt ou un retrait :</p><p><a href="mailto:adminmadbetmg@gmail.com">adminmadbetmg@gmail.com</a></p>') +
