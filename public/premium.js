@@ -160,8 +160,11 @@ function playersPanel(players, act) {
 
 /* ---------- Pied de page et pages plein écran ---------- */
 const longDate = d => new Date(d).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'medium', timeZone: 'Indian/Antananarivo' });
-const updateLine = () => version ? `Version : <b>${E(version.number)}</b>` : 'Version indisponible pour le moment.';
+const updateLine = () => version ? `<details data-k="ver" ${opened.has('ver') ? 'open' : ''}><summary>Version : <b>${E(version.number)}</b> ›</summary><p>Dernière mise à jour : <b>${longDate(version.builtAt)}</b> (heure de Madagascar)</p></details>` : '<p>Version indisponible pour le moment.</p>';
 const GROUPS = [['Découvrir', ['apropos', 'demarrer', 'jeux', 'live']], ['Jouer', ['sport', 'coupon', 'paiements']], ['Vos droits et votre sécurité', ['responsable', 'conditions', 'confidentialite', 'mentions', 'contact']]];
+const SOCIAL = [['facebook', 'Facebook', 'https://www.facebook.com/madbet.mg'], ['instagram', 'Instagram', 'https://www.instagram.com/madbetmg'],
+  ['tiktok', 'TikTok', 'https://www.tiktok.com/@madbetmg'], ['whatsapp', 'WhatsApp', 'https://wa.me/message/AMFB2CONDNXYA1']];
+const socialLinks = () => `<h4>Réseaux Sociaux Officiels</h4><div class="social">${SOCIAL.map(([k, n, url]) => `<a class="so-${k}" href="${url}" target="_blank" rel="noopener noreferrer" aria-label="${n}"><img src="https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/${k}.svg" alt=""></a>`).join('')}</div>`;
 const siteFooter = () => `<footer class="site">
 <details class="about" data-k="about" ${opened.has('about') ? 'open' : ''}><summary><h3>Le football, le virtuel et le casino dans un seul compte</h3><i aria-hidden="true">›</i></summary>
 <p>MadBetMG est une plateforme de jeu pensée pour les joueurs de Madagascar. Vos montants sont en ariary. Vous déposez et retirez avec MVola, Orange Money ou Airtel Money, et chaque demande est vérifiée avant d’être validée.</p>
@@ -181,7 +184,8 @@ const siteFooter = () => `<footer class="site">
 <p>Le jeu est un divertissement payant, pas un revenu. Fixez une somme et une durée avant de commencer, ne cherchez pas à vous refaire et arrêtez-vous quand le plaisir s’en va. L’accès est strictement réservé aux personnes de 18 ans et plus.</p>
 ${GROUPS.map(([t, ids]) => `<h4>${t}</h4><div class="links">${ids.map(id => `<button type="button" data-info="${id}"><span><b>${INFOS[id][0]}</b><small>${INFOS[id][1]}</small></span><i>›</i></button>`).join('')}</div>`).join('')}</details>
 <h4>Paiements mobiles</h4><div id="paybox"></div>
-<div class="ver"><p>${updateLine()}</p></div>
+${socialLinks()}
+<div class="ver">${updateLine()}</div>
 <div class="legal"><img src="/brand/logo.svg" alt="MadBetMG">
 <div class="lg"><button type="button" data-info="conditions">Conditions générales d’utilisation</button><button type="button" data-info="confidentialite">Politique de confidentialité</button><button type="button" data-info="mentions">Mentions légales</button></div>
 <p>Contact : <a href="mailto:adminmadbetmg@gmail.com">adminmadbetmg@gmail.com</a></p></div>

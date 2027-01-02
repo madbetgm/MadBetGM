@@ -1,4 +1,5 @@
 // BetMG Builder, cotes complètes, détails et matchs à venir.
+let league='',feed={at:0,data:null};
 const BB={m:null,sel:new Set(),odds:{},n:0,odd:0};
 const N=[0,1,2,3,4,5],MARKETS=[
  ['Résultat du match',['1','X','2']],['Double chance',['1X','12','X2']],
@@ -20,7 +21,8 @@ const dateOf=d=>new Date(d).toLocaleString('fr-FR',{weekday:'short',day:'numeric
 const clock=f=>{const s=f.fixture.status.short;return s==='NS'?dateOf(f.fixture.date):s==='FT'?'Terminé · '+dateOf(f.fixture.date):s==='LIVE'?`<em class="on">● En direct, coup d’envoi ${new Date(f.fixture.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',...TZ})} (il y a ${Math.max(0,Math.floor((Date.now()-Date.parse(f.fixture.date))/60000))} min)</em>`:'Résultat en attente'};
 const teamLine=(n,l,g)=>`<div class="mx-team">${logoOf(l,n)}<b>${E(n)}</b><strong>${g??''}</strong></div>`;
 const detailBtn=f=>f?`<button data-a="${session?'match:'+Number(f.fixture.id):'go:in'}">Détails</button>`:'';
-match=f=>`<article class="mx"><header><time>${clock(f)}</time><span>${E(f.league.name)}</span></header>${['home','away'].map(k=>teamLine(f.teams[k].name,f.teams[k].logo,f.goals[k])).join('')}${f.fixture.status.short==='NS'&&f.odds?`<div class="mx-o">${['1','X','2'].map(k=>`<span><small>${short(k)}</small><b>${Number(f.odds[k]).toFixed(2)}</b></span>`).join('')}</div>`:''}<footer>${detailBtn(f)}</footer></article>`;
+const matchRow=f=>`<article class="mx"><header><time>${clock(f)}</time><span>${E(f.league.name)}</span></header>${['home','away'].map(k=>teamLine(f.teams[k].name,f.teams[k].logo,f.goals[k])).join('')}${f.fixture.status.short==='NS'&&f.odds?`<div class="mx-o">${['1','X','2'].map(k=>`<span><small>${short(k)}</small><b>${Number(f.odds[k]).toFixed(2)}</b></span>`).join('')}</div>`:''}<footer>${detailBtn(f)}</footer></article>`;
+try{match=matchRow}catch{}
 function matchCard({m,f}){
  const o=m?.odds||f?.odds||{},home=m?m.home:f.teams.home.name,away=m?m.away:f.teams.away.name;
  const odds=(ks,cls='')=>{const a=ks.filter(k=>o[k]);return a.length?`<div class="mx-o ${cls}">${a.map(k=>m?qb(m.id,k,o[k]):`<button data-a="${session?'closed-odds':'go:in'}"><small>${short(k)}</small><b>${Number(o[k]).toFixed(2)}</b></button>`).join('')}</div>`:''};
@@ -37,14 +39,12 @@ function pronos(open,coming){
  const rows=all.map(x=>{const inv=['1','X','2'].map(k=>1/x.o[k]),i=inv.indexOf(Math.max(...inv)),k=['1','X','2'][i],p=Math.round(inv[i]/(inv[0]+inv[1]+inv[2])*100);
   return `<button class="pr ${x.m&&slip.get(String(x.m.id))?.pick===k?'gold':''}" data-a="${!session?'go:in':x.m?`pick:${Number(x.m.id)}:${k}`:'closed-odds'}"><span><small>${dateOf(x.at)}</small><b>${E(x.h)} – ${E(x.a)}</b><small>${E(k==='X'?'Match nul':'Victoire '+(k==='1'?x.h:x.a))} · ${p} %</small></span><strong>${Number(x.o[k]).toFixed(2)}</strong></button>`}).join('');
  return '<h2>Pronostics</h2>'+(rows?rows+'<p class="mx-none">Estimations tirées des cotes, sans garantie de gain.</p>':empty('Les pronostics s’affichent dès que des cotes sont publiées.'))}
-let league='';
 function board(open,coming=[],error='',title='Matchs à venir',live=[]){
  const now=Date.now(),db=uniq(open).filter(m=>Date.parse(m.starts)>now),api=coming.filter(f=>Date.parse(f.fixture.date)>now);
  const all=[...db.map(m=>({m,f:api.find(f=>sameMatch(m,f)),at:m.starts,l:m.league})),...api.filter(f=>!db.some(m=>sameMatch(m,f))).map(f=>({f,at:f.fixture.date,l:f.league.name}))].sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
  const leagues=[...new Set(all.map(x=>x.l))];if(!leagues.includes(league))league='';
  let day='';const list=all.filter(x=>!league||x.l===league).slice(0,40).map(x=>{const d=new Date(x.at).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',timeZone:'Indian/Antananarivo'}),h=d!==day?`<h3 class="mx-day">${day=d}</h3>`:'';return h+matchCard(x)}).join('');
- return `<h2>${title}</h2>`+live.filter(f=>!league||f.league.name===league).map(match).join('')+(leagues.length>1?`<div class="chips">${['',...leagues].map(l=>`<button data-b="lg:${E(l)}" class="${league===l?'gold':''}">${E(l||'Tous')}</button>`).join('')}</div>`:'')+(list||(live.length?'':empty(error||'Aucun match annoncé pour le moment.')))}
-let feed={at:0,data:null};
+ return `<h2>${title}</h2>`+live.filter(f=>!league||f.league.name===league).map(matchRow).join('')+(leagues.length>1?`<div class="chips">${['',...leagues].map(l=>`<button data-b="lg:${E(l)}" class="${league===l?'gold':''}">${E(l||'Tous')}</button>`).join('')}</div>`:'')+(list||(live.length?'':empty(error||'Aucun match annoncé pour le moment.')))}
 async function feeds(){if(Date.now()-feed.at<25000)return feed.data;
  const data=await Promise.all([get('/api/upcoming').catch(e=>Object.assign([],{error:e.message})),get('/api/live').catch(()=>[])]);
  if(!data[0].error)feed={at:Date.now(),data};return data}
@@ -70,7 +70,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-b]'
   else if(k==='add'){const m=BB.m,pick=[...BB.sel].join('&');slip.set(String(m.id),{...m.odds,...m,pick,odd:BB.odd,hl:m.odds.hl,al:m.odds.al});drawSlip();openSlip()}
  }catch(x){const s=$('#err');if(s&&dlg.open)s.textContent=fr(x.message);else alert(fr(x.message))}});
 // Détails : informations de l’API quand elles existent, sinon la fiche complète des cotes.
-details=async function(id){const f=await get('/api/match/'+Number(id)).catch(()=>null);
+const detailsView=async function(id){const f=await get('/api/match/'+Number(id)).catch(()=>null);
  const m=session?(await openList()).find(x=>Number(x.ext)===Number(id)):null;
  if(!f&&!m)return popup('<p>Match introuvable.</p>');
  let x='';const sec=(t,h)=>h?`<details class="comp" open><summary><b>${t}</b></summary>${h}</details>`:'';
@@ -80,6 +80,7 @@ details=async function(id){const f=await get('/api/match/'+Number(id)).catch(()=
   +sec('Compositions',(f.lineups||[]).map(l=>`<div class="line"><b>${E(l.team.name)}</b><br><small>${l.startXI.map(p=>E(p.player.name)).join(', ')}</small></div>`).join(''))}
  if(m){const p=['1','X','2'].map(k=>1/m.odds[k]),t=p[0]+p[1]+p[2];x+=sec('Probabilités selon les cotes',['Victoire '+m.home,'Match nul','Victoire '+m.away].map((n,i)=>`<div class="line row"><small>${E(n)}</small><b>${Math.round(p[i]/t*100)} %</b></div>`).join(''));return openBuilder(m.id,x)}
  popup(`<h2>${E(f.league.name)}</h2><small>${E(when(f.fixture.date))}</small>${x}`)}
+try{details=detailsView}catch{}
 let pay={uid:'',at:0,list:[]};
 async function fillPay(box){box.dataset.on=1;const uid=session?.user.id||'';
  if(uid&&(pay.uid!==uid||Date.now()-pay.at>60000)){const r=await sb.rpc('mb_cash_methods');if(!r.error)pay={uid,at:Date.now(),list:r.data}}
@@ -111,6 +112,9 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .pr{display:flex;align-items:center;gap:10px;text-align:left;margin:0;padding:10px 0;border:0;border-bottom:1px solid #ffffff2b;border-radius:0;background:none}.pr span{flex:1;min-width:0}.pr b,.pr small{display:block}.pr strong{font-size:18px;color:var(--g)}.pr.gold{padding-left:8px;padding-right:8px}.pr.gold :is(small,strong){color:#14100a}
 .combos{display:block}.combo{width:100%;margin:0;padding:12px 0;border:0!important;border-bottom:1px solid #ffffff2b!important;border-radius:0;background:none!important;box-shadow:none!important}
 .promo{display:block;margin:10px 0;padding:14px;text-align:left;border:1px solid #f4c768;background:linear-gradient(110deg,#5a430c,#1b2340)}.promo b,.promo small{display:block}.promo b{color:#ffe29a;font-size:16px}.promo small{color:#e6e9f7}
+.social{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 18px}.social a{display:grid;place-items:center;height:64px;border-radius:18px;border:1px solid #f4c768;box-shadow:0 8px 18px #0007}.social img{width:32px;height:32px;filter:brightness(0) invert(1)}.social a:active{transform:scale(.95)}
+.so-facebook{background:#0866ff}.so-instagram{background:linear-gradient(45deg,#f9a13a,#e1306c 50%,#6a39c9)}.so-tiktok{background:#000}.so-whatsapp{background:#25d366}
+.ver summary{cursor:pointer;list-style:none;padding:12px;font-size:13px}.ver summary::-webkit-details-marker{display:none}
 .comp>summary{background:none;border:0;border-bottom:1px solid #ffffff2b;border-radius:0;padding:12px 0}
 .bh{margin:14px 0;padding:24px 18px;border-radius:24px;text-align:center;border:1px solid #f4c768;background:radial-gradient(circle at 50% 0,#5a430c,#10152b 75%)}.bh h1{margin:0;color:#ffe29a}.bh p{color:#d7dcf0;font-size:13px;margin-top:6px}
 .mk{display:grid;grid-template-columns:1fr 1fr;gap:6px}.mk button{display:flex;justify-content:space-between;gap:6px;margin:0;font-size:12px;text-align:left}.mk u,.mx-key u{display:inline-block;width:7px;height:7px;border-radius:50%;background:#54f0a8;margin-right:5px}.mx-key{font-size:12px;color:#9aa4c4;margin:8px 0}
