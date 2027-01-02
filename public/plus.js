@@ -62,7 +62,7 @@ async function poll(){if(!session||document.hidden)return;const r=await sb.rpc('
  try{if(Notification.permission==='granted')new Notification('Service client : nouveau message')}catch{}}
 setInterval(poll,10000);setTimeout(poll,2500);
 // Jeux rapides de l'accueil : cadenas sur les jeux fermés.
-const KEYS={AviaD:'aviad',Rocketa:'rocketa',Roulette:'roulette',Grattage:'scratch',Mines:'mines',Keno:'keno'};
+const KEYS={AviaD:'aviad',JetAv:'jetav',Plinko:'plinko',Rocketa:'rocketa',Roulette:'roulette',Grattage:'scratch',Mines:'mines',Keno:'keno'};
 const mark=()=>document.querySelectorAll('.hs button').forEach(b=>{const k=KEYS[b.lastChild.textContent];if(off[k]===false){b.dataset.off=1;b.dataset.a='closed'}});
 const status=async()=>{const r=await sb.rpc('mb_games_status');if(!r.error){off=r.data;mark()}};status();setInterval(status,30000);
 new MutationObserver(mark).observe($('#app'),{childList:true});

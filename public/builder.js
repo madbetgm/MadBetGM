@@ -104,6 +104,9 @@ document.addEventListener('click',async e=>{if(!e.target.closest('[data-promo]')
  promo.at=0;const b=$('#promobox');if(b)await fillPromo(b);alert('Promotion activée.')});
 // Après un changement dans la fenêtre Promotions, l’accueil relit l’offre.
 dlg.addEventListener('close',()=>{promo.at=0;const b=$('#promobox');if(b)fillPromo(b)});
+// Jeux rapides : ouvre directement le jeu choisi, sans passer par la liste du casino.
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-jeu]');if(!b||!session||b.dataset.off)return;
+ history.pushState(null,'','/casino/'+b.dataset.jeu);readPath();await render();if(frame.src)goFrame(frame,'casino')});
 document.addEventListener('click',e=>{if(e.target.closest('[data-pay="none"]'))alert('Numéro indisponible pour le moment.')});
 document.head.insertAdjacentHTML('beforeend',`<style>
 .mx{padding:12px 0;border-bottom:1px solid #ffffff2b}.mx header{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:#c3cbe6;margin-bottom:6px}.mx time{color:#ffe29a;font-weight:700}.mx time .on{font-style:normal;color:#54f0a8}

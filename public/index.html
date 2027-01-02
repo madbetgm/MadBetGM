@@ -191,7 +191,7 @@ async home(){
  const help='<h2>Aide</h2>'+card('<button data-p="support">💬 Contacter le service client</button><br><small>Fixez un budget avant de jouer et ne cherchez jamais à vous refaire.</small>');
  const go=t=>session?'tab:'+t:'go:in';
  const quick=`<div class="quick">${[['coupon','🎫','Code coupon'],['promo','🎁','Promotions'],['combi','🧩','Combiné prêt'],['support','💬','Service client']].map(([k,i,l])=>`<button data-p="${k}"><span style="font-size:26px">${i}</span><b>${l}</b></button>`).join('')}</div>`;
- const games=`<h2>Jeux rapides</h2><div class="hs">${[['✈️','AviaD'],['🚀','Rocketa'],['🎱','Keno'],['🎡','Roulette'],['🎟️','Grattage'],['💣','Mines']].map(([i,t])=>`<button data-a="${go('casino')}"><i>${i}</i>${t}</button>`).join('')}</div>`;
+ const games=`<h2>Jeux rapides</h2><div class="hs">${[['✈️','AviaD'],['🚀','JetAv'],['💣','Mines'],['🎡','Roulette'],['🔻','Plinko'],['🎱','Keno']].map(([i,t])=>`<button data-jeu="${t.toLowerCase()}" ${session?'':'data-a="go:in"'}><i>${i}</i>${t}</button>`).join('')}</div>`;
  
  const fx=f=>`<div class="fx"><small>${E(f.league.name)}</small>${['home','away'].map(k=>`<span>${logoOf(f.teams[k].logo,f.teams[k].name)}${E(f.teams[k].name)}<b>${f.goals[k]??''}</b></span>`).join('')}<em>${LIVE.includes(f.fixture.status.short)?'● '+(f.fixture.status.elapsed?E(f.fixture.status.elapsed)+'′':'En direct'):when(f.fixture.date)}</em></div>`;
   const coming=next.error?[]:next;
