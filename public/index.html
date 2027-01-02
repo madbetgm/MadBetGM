@@ -196,7 +196,7 @@ async home(){
  const fx=f=>`<div class="fx"><small>${E(f.league.name)}</small>${['home','away'].map(k=>`<span>${logoOf(f.teams[k].logo,f.teams[k].name)}${E(f.teams[k].name)}<b>${f.goals[k]??''}</b></span>`).join('')}<em>${LIVE.includes(f.fixture.status.short)?'● '+(f.fixture.status.elapsed?E(f.fixture.status.elapsed)+'′':'En direct'):when(f.fixture.date)}</em></div>`;
   const coming=next.error?[]:next;
   const foots=board(open,coming,next.error,'Matchs',now);
- return quick+'<div id="promobox"></div>'+winnersTV(d.winners)
+ return quick+'<div id="promobox"></div>'+winnersTV(d.winners)+'<div id="topbox"></div>'
  +`<div class="pub">${reel(ads,ads.length*5)}</div>`
  +games+foots+pronos(open,coming)
  +(list?`<h2>Top combinés populaires</h2><div class="combos">${list}</div>`:'')

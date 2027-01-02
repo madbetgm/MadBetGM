@@ -104,6 +104,14 @@ document.addEventListener('click',async e=>{if(!e.target.closest('[data-promo]')
  promo.at=0;const b=$('#promobox');if(b)await fillPromo(b);alert('Promotion activée.')});
 // Après un changement dans la fenêtre Promotions, l’accueil relit l’offre.
 dlg.addEventListener('close',()=>{promo.at=0;const b=$('#promobox');if(b)fillPromo(b)});
+// Top 10 : uniquement les gains réels renvoyés par la base.
+let topDays=7,topSeen={};
+async function fillTop(box){box.dataset.on=1;const n=topDays;
+ if(!topSeen[n]||Date.now()-topSeen[n].at>60000){const r=await sb.rpc('mb_top',{p_days:n});if(r.error)return;topSeen[n]={at:Date.now(),list:r.data||[]}}
+ if(n!==topDays)return;const l=topSeen[n].list;
+ box.innerHTML=`<h2>Top 10 gagnants</h2><div class="chips">${[7,30].map(d=>`<button type="button" data-top="${d}" class="${d===n?'gold':''}">${d} jours</button>`).join('')}</div>`+(l.map((w,i)=>`<div class="top-row"><b>${i+1}</b><span>${E(w.num)}<small>${E(w.game)}</small></span><strong>${ar(w.payout)}</strong></div>`).join('')||'<p class="mx-none">Aucun gain sur cette période.</p>')}
+new MutationObserver(()=>{const b=document.querySelector('#topbox:not([data-on])');if(b)fillTop(b)}).observe($('#app'),{childList:true,subtree:true});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-top]');if(!b)return;topDays=Number(b.dataset.top);fillTop($('#topbox'))});
 // Jeux rapides : ouvre directement le jeu choisi, sans passer par la liste du casino.
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-jeu]');if(!b||!session||b.dataset.off)return;
  history.pushState(null,'','/casino/'+b.dataset.jeu);readPath();await render();if(frame.src)goFrame(frame,'casino')});
@@ -119,6 +127,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .social{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 18px}.social a{display:grid;place-items:center;height:64px;border-radius:18px;border:1px solid #f4c768;box-shadow:0 8px 18px #0007}.social img{width:32px;height:32px;filter:brightness(0) invert(1)}.social a:active{transform:scale(.95)}
 .so-facebook{background:#0866ff}.so-instagram{background:linear-gradient(45deg,#f9a13a,#e1306c 50%,#6a39c9)}.so-tiktok{background:#000}.so-whatsapp{background:#25d366}
 .ver summary{cursor:pointer;list-style:none;padding:12px;font-size:13px}.ver summary::-webkit-details-marker{display:none}
+.top-row{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid #ffffff2b}.top-row>b{width:24px;color:#f4c768}.top-row span{flex:1}.top-row small{display:block;font-size:12px;color:#9aa4c4}.top-row strong{color:#54f0a8}
 .comp>summary{background:none;border:0;border-bottom:1px solid #ffffff2b;border-radius:0;padding:12px 0}
 .bh{margin:14px 0;padding:24px 18px;border-radius:24px;text-align:center;border:1px solid #f4c768;background:radial-gradient(circle at 50% 0,#5a430c,#10152b 75%)}.bh h1{margin:0;color:#ffe29a}.bh p{color:#d7dcf0;font-size:13px;margin-top:6px}
 .mk{display:grid;grid-template-columns:1fr 1fr;gap:6px}.mk button{display:flex;justify-content:space-between;gap:6px;margin:0;font-size:12px;text-align:left}.mk u,.mx-key u{display:inline-block;width:7px;height:7px;border-radius:50%;background:#54f0a8;margin-right:5px}.mx-key{font-size:12px;color:#9aa4c4;margin:8px 0}
