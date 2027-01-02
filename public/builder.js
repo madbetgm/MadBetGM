@@ -1,4 +1,5 @@
 // BetMG Builder, cotes complètes, détails et matchs à venir.
+const LOADER='<div class="mload" role="status" aria-label="Chargement"><i></i><i></i><b>M</b></div>';
 let league='',feed={at:0,data:null};
 const BB={m:null,sel:new Set(),odds:{},n:0,odd:0};
 const N=[0,1,2,3,4,5],MARKETS=[
@@ -132,7 +133,7 @@ for(const name of ['home','live','builder','account']){const page=pages[name];pa
 let shownKey='';const slowRender=render;
 render=async()=>{const key=viewKey();
  if(session&&key!==shownKey&&['home','live','builder','account'].includes(tab)){shownKey=key;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.a==='tab:'+tab));
-  $('#app').innerHTML=(tab==='home'?head():'')+(seen2.get(key)||'<p class="mx-none center" role="status">Chargement…</p>');scrollTo(0,0)}
+  $('#app').innerHTML=(tab==='home'?head():'')+(seen2.get(key)||LOADER);scrollTo(0,0)}
  else shownKey=key;
  await slowRender()};
 render();

@@ -45,6 +45,11 @@ nav button{position:relative}.nb{position:absolute;top:2px;right:8px;min-width:1
 .hs{display:flex;gap:8px;overflow-x:auto}.hs button{flex:0 0 86px;display:flex;flex-direction:column;align-items:center;font-size:12px}.hs i{font-style:normal;font-size:28px}
 .fx{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid #ffffff12}.fx>small{grid-column:1/-1}.fx span{grid-column:1;display:flex;gap:8px;align-items:center}.fx span b{margin-left:auto}.fx em{grid-column:2;grid-row:2/4;align-self:center;font-style:normal;font-size:12px;color:var(--g);text-align:right;max-width:80px}
 .pays{display:flex;justify-content:space-around}
+.mload{position:fixed;left:50%;top:50%;width:108px;height:108px;margin:-54px 0 0 -54px;display:grid;place-items:center;pointer-events:none;z-index:5}
+.mload i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 10%,#8a6a2a 45%,#ffe29a);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));animation:mspin 1s linear infinite}
+.mload i+i{inset:13px;opacity:.55;animation:mspin 1.6s linear infinite reverse}
+.mload b{width:52px;height:58px;display:grid;place-items:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(135deg,#fbe29b,#d9a23c);color:#14100a;font:italic 900 28px system-ui;animation:mbeat 1s ease-in-out infinite alternate}
+@keyframes mspin{to{transform:rotate(360deg)}}@keyframes mbeat{from{transform:scale(.88)}to{transform:scale(1.08)}}
 </style><style>
 .hero.acc,.card.prof{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:22px 16px;border:1px solid #f2b63d66;border-radius:22px;background:radial-gradient(circle at 50% 0,#3a2c10,#141a2e 70%)}
 .hero.acc .avx,.prof .avx{width:84px;height:84px;font-size:44px}.prof h2{margin:0}
