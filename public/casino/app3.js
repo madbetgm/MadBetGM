@@ -10,11 +10,11 @@ const stakeOf=(t,v)=>{const[a,b]=t<.75?[1,20]:t<.95?[20,100]:t<.999?[100,500]:[5
 // Les 300 premiers sont des habitués : même ID et mise proche d'un tour à l'autre.
 const rnd=seed=>{let s=seed%2147483646+1;return()=>(s=(s*48271)%2147483647)/2147483647};
 const habit=i=>{const u=rnd(i*104729+7);u();u();return{player:did(i+1000),stake:stakeOf(u(),u())}};
-const crowd=no=>{const u=rnd(no*7919+1);u();u();
- return Array.from({length:1800+(no*397)%1200},(_,i)=>{const h=habit(i<300?i:300+no*3000+i),v=u(),w=u();
+const crowd=(id,no)=>{const g=[...id].reduce((n,c)=>n*31+c.charCodeAt(0),7)%99991,u=rnd(no*7919+g);u();u();
+ return Array.from({length:600+Math.floor(u()*2400)},(_,i)=>{const h=habit(g*10000000+(i<300?i:300+no*3000+i)),v=u(),w=u();
   return{player:h.player,stake:h.stake,target:Math.floor(100*(v<.08?1.2+.8*w:v<.8?2+3*w*w:5+25*w*w*w))/100}})};
 // Compteurs simulés calculés à chaque image, pour une baisse joueur par joueur.
-function crowdNow(id,m,joined=1){const r=W.g[id]?.cur;if(!r)return null;r.crowd||(r.crowd=budget(crowd(r.round_no)));
+function crowdNow(id,m,joined=1){const r=W.g[id]?.cur;if(!r)return null;r.crowd||(r.crowd=budget(crowd(id,r.round_no)));
  let players=0,out=0,staked=0,won=0;const paid=[],n=Math.floor(r.crowd.length*joined);
  for(let i=0;i<n;i++){const p=r.crowd[i];players++;staked+=p.stake;if(p.target<=m){out++;won+=Math.floor(p.stake*p.target);paid.push(p)}}
  for(const b of r.bets){players++;staked+=b.stake;if(b.status==='won'){out++;won+=b.payout}}
