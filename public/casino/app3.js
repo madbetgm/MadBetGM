@@ -25,8 +25,11 @@ function crowdNow(id,m,joined=1){const r=W.g[id]?.cur;if(!r)return null;r.crowd|
 const botCache={};
 function botRound(id,no){const key=id+no;if(botCache[id]?.key!==key){
   const g=[...id].reduce((n,c)=>n*31+c.charCodeAt(0),7)%99991,u=rnd(no*7919+g);u();u();
-  botCache[id]={key,list:Array.from({length:1000+Math.floor(u()*4001)},(_,i)=>{const v=u(),w=u();
-    return{name:'2*****'+String((g+i*7+no)%100).padStart(2,'0'),stake:stakeOf(u()*.95,u()),target:Math.floor(100*(v<.35?1.1+1.4*w:v<.85?2+3*w*w:5+20*w*w*w))/100,at:u()}})};}
+  const count=1000+Math.floor(u()*4001),max=1+Math.floor(u()*5),big=15+Math.floor(u()*25);
+  // Mises de 100 à 500 000 Ar, à la dizaine près : 1 à 5 au maximum, quelques grosses, le reste modeste.
+  const bet=i=>i<max?500000:i<max+big?Math.round((20000+470000*u()**2)/10)*10:Math.round(100*200**(u()**1.5)/10)*10;
+  botCache[id]={key,list:Array.from({length:count},(_,i)=>{const v=u(),w=u();
+    return{name:'2*****'+String((g+i*7+no)%100).padStart(2,'0'),stake:bet(i),target:Math.floor(100*(v<.35?1.1+1.4*w:v<.85?2+3*w*w:5+20*w*w*w))/100,at:u()}})};}
  return botCache[id].list}
 // m : coefficient actuel ; joined : part des robots déjà inscrits pendant les mises.
 function botBets(id,no,phase,m,joined=1){return botRound(id,no).filter(b=>b.at<=joined).map(b=>{

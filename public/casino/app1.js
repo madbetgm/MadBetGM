@@ -147,21 +147,15 @@ async function extra() {
       const ph = state.phase, m = ph === 'crashed' ? Number(state.crash_point) : ph === 'betting' ? 1 : live();
       const left = (Date.parse(state.starts_at) - Date.now() - offset) / 1000;
       bots = botBets(g, state.round_no, ph, m, ph === 'betting' ? Math.max(.2, Math.min(1, 1 - left / 5)) : 1);
-      (t === 'all' ? [...bots].sort((a, b) => b.stake - a.stake).slice(0, 20) : []).forEach(b => {
-        row([b.name, fmt(b.stake), b.multiplier ? b.multiplier.toFixed(2) + 'x' : status[b.status], gain(b) ? fmt(gain(b)) : '—'], gain(b) ? 'win' : '');
-        $('feed').lastChild.firstChild.prepend(botMark(g));
-      });
+      if (t === 'all') {
+        const head = document.createElement('div'); head.className = 'bot-head';
+        head.textContent = `🤖 Robots en jeu : ${bots.filter(b => b.status === 'pending').length} / ${bots.length}`; $('feed').append(head);
+        [...bots].sort((a, b) => b.stake - a.stake).slice(0, 30).forEach(b => row([b.name, fmt(b.stake), b.multiplier ? b.multiplier.toFixed(2) + 'x' : status[b.status], gain(b) ? fmt(gain(b)) : '—'], gain(b) ? 'win' : ''));
+      }
     }
-    // Compteur des robots, séparé de celui des joueurs réels et toujours marqué.
-    let box = $('botcount');
-    if (!box) { box = document.createElement('p'); box.id = 'botcount'; $('totals').after(box); }
-    box.hidden = !bots.length;
-    box.innerHTML = ` en jeu : <b>${bots.filter(b => b.status === 'pending').length} / ${bots.length}</b>`;
-    box.prepend(botMark(g));
     if (!rows.length && !(t === 'all' && bots.length)) line($('feed'), md === 'real' && t === 'all' ? 'Aucune mise sur ce tour. Soyez le premier.' : 'Aucune mise pour le moment.');
     $('total').textContent = `${t === 'all' ? `Top 20 des mises sur ${x.totals?.players ?? rows.length}${x.totals?.simulated ? ' (simulation)' : ''}` : `${rows.length} mise(s)`} · gains affichés : ${fmt(rows.reduce((n, b) => n + gain(b), 0))} MGA`;
-    if (t === 'all' && bots.length) $('total').innerHTML = `${Number(x.totals?.players ?? rows.length)} joueur(s) réel(s) · ${bots.length} `;
-    if (t === 'all' && bots.length) $('total').append(botMark(g));
+    if (t === 'all' && bots.length) $('total').textContent = `${x.totals?.players ?? rows.length} joueur(s) réel(s)`;
     await renderChat(g, md, x.chat);
   } catch (e) { say(e.message); }
   clearTimeout(extraTimer); extraTimer = setTimeout(extra, 1000);
@@ -273,9 +267,6 @@ function climb() {
   }
 }
 // ID public masqué : 2 premiers et 2 derniers chiffres (l’API l’envoie déjà ainsi).
-// Marque des robots : logo du jeu, avec une petite tête de robot dans le coin.
-const botMark = g => { const m = document.createElement('i'), c = document.createElement('canvas'), r = document.createElement('span');
-  m.className = 'bot-tag'; m.title = 'Robot'; m.setAttribute('role', 'img'); m.setAttribute('aria-label', 'Robot'); c.width = c.height = 96; logo(c.getContext('2d'), g); r.textContent = '🤖'; m.append(c, r); return m; };
 const mask = id => /^\d{7}$/.test(id) ? `${id[0]}*****${id.slice(5)}` : id;
 const told = new Set(); let lastToast = 0;
 function toast(id, gain, mult, simulated) {
