@@ -155,7 +155,7 @@ async function extra() {
     }
     if (!rows.length && !(t === 'all' && bots.length)) line($('feed'), md === 'real' && t === 'all' ? 'Aucune mise sur ce tour. Soyez le premier.' : 'Aucune mise pour le moment.');
     $('total').textContent = `${t === 'all' ? `Top 20 des mises sur ${x.totals?.players ?? rows.length}${x.totals?.simulated ? ' (simulation)' : ''}` : `${rows.length} mise(s)`} · gains affichés : ${fmt(rows.reduce((n, b) => n + gain(b), 0))} MGA`;
-    if (t === 'all' && bots.length). ;
+    if (t === 'all' && bots.length) $('total').textContent = `${x.totals?.players ?? rows.length} joueur(s) réel(s)`;
     await renderChat(g, md, x.chat);
   } catch (e) { say(e.message); }
   clearTimeout(extraTimer); extraTimer = setTimeout(extra, 1000);
