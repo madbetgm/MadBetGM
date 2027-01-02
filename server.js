@@ -145,7 +145,7 @@ if (SERVICE) {
   const tick = async () => {
     let wait = 3000;
     try {
-      const r = await fetch(SB + '/rest/v1/rpc/mb_crash_tick', { method: 'POST', signal: AbortSignal.timeout(5000),
+      const r = await fetch(SB + '/rest/v1/rpc/mb_crash_tick_rt', { method: 'POST', signal: AbortSignal.timeout(5000),
         headers: { apikey: SERVICE, Authorization: 'Bearer ' + SERVICE, 'Content-Type': 'application/json' }, body: '{}' });
       if (!r.ok) throw new Error(r.status + ' ' + await r.text());
       wait = Number(await r.json()) || 500; down = false;
