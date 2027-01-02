@@ -136,7 +136,7 @@ async function sendRows(rows) {
 const syncFoot = async () => sendRows(await oddsApi.rows());
 if (SERVICE && oddsApi.enabled) {
   const run = () => syncFoot().catch(e => { status.error ||= e.message; console.error('[sync]', e.message); });
-  run(); setInterval(run, Math.max(600, Number(process.env.FOOT_SYNC) || 900) * 1000);
+  run(); setInterval(run, Math.max(60, Number(process.env.FOOT_SYNC) || 900) * 1000);
 } else console.warn('[sync] désactivé : SUPABASE_SERVICE_ROLE_KEY ou ODDS_API_KEY manquante');
 
 // Moteur des tours crash : le serveur les fait avancer, la base signale les téléphones.
