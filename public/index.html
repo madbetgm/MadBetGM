@@ -276,6 +276,10 @@ async function refreshHome(){if(tab!=='home'||document.hidden||dlg.open||documen
  const x=$('.combos')?.scrollLeft||0,y=scrollY;shownHome=h;$('#app').innerHTML=head()+h;if($('.combos'))$('.combos').scrollLeft=x;scrollTo(0,y)}catch{}}
 setInterval(refreshHome,30000);
 setInterval(checkAdmin,10000);
+// Admin en temps réel, sans effacer une saisie en cours.
+window.mbRT?.(['cash_transactions','mb_support'],()=>{if(!session)return;checkAdmin();
+ const typing=[...document.querySelectorAll('#app input,#app textarea')].some(e=>e===document.activeElement||e.value!==e.defaultValue);
+ if(tab==='admin'&&!dlg.open&&!typing)render()});
 $('#adn').onclick=()=>{$('#adn').hidden=true;dlg.open&&dlg.close();tab='admin';adm='demandes';render()};
 document.addEventListener('visibilitychange',refreshHome);
 const NAMES={home:'',builder:'builder',virtual:'virtuel',casino:'casino',live:'live',account:'compte',admin:'admin'},SUBS={bets:'paris',tx:'transactions',games:'jeux',info:'informations',bonus:'bonus'},keyOf=(o,v)=>Object.keys(o).find(k=>o[k]===v);
