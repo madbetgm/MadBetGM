@@ -111,6 +111,8 @@ async function poll() {
   try {
     const s = await api(wanted + '/state');
     if (wanted !== game || m !== mode) return;
+    // Une réponse plus ancienne que l'état affiché est ignorée.
+    if (state && Date.parse(s.server_now) < Date.parse(state.server_now)) return;
     state = s; offset = Date.parse(s.server_now) - Date.now();
     if ($('msg').textContent === 'Connexion…') say('');
     render();
@@ -118,7 +120,7 @@ async function poll() {
   } catch (e) { say(e.message); $('intro').hidden = true; }
   clearTimeout(timer);
   // En vol : 1 s (le crash reste secret côté serveur). Sinon : signal temps réel + échéance.
-  const left = state?.phase === 'betting' ? Date.parse(state.starts_at) - Date.now() - offset + 50 : state?.phase === 'crashed' ? 1500 : 1000;
+  const left = state?.phase === 'betting' ? Date.parse(state.starts_at) - Date.now() - offset + 50 : state?.phase === 'crashed' ? 1500 : Date.now() - (window.mbTick || 0) < 60000 ? 3000 : 1000;
   timer = setTimeout(poll, Math.max(200, Math.min(3000, left || 1000)));
 }
 const live = () => Math.max(1, Math.floor(Math.exp(state.rate * (Date.now() + offset - Date.parse(state.starts_at)) / 1000) * 100) / 100);
@@ -155,7 +157,7 @@ async function extra() {
 }
 const inGame = () => document.body.dataset.view !== 'lobby' && mode === 'real';
 mbRT(['mb_crash_bets', 'mb_crash_rounds'], () => { if (inGame()) { poll(); extra(); } });
-mbRT(['mb_crash_chat'], () => { if (inGame()) extra(); });
+mbRT(['mb_crash_chat', 'mb_chat_reactions'], () => { if (inGame()) extra(); });
 [...$('tabs').children].forEach(b => b.onclick = () => {
   tab = b.dataset.t; [...$('tabs').children].forEach(x => x.classList.toggle('on', x === b)); $('feed').replaceChildren(); extra();
 });
