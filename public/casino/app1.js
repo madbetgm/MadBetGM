@@ -149,7 +149,7 @@ async function extra() {
       bots = botBets(g, state.round_no, ph, m, ph === 'betting' ? Math.max(.2, Math.min(1, 1 - left / 5)) : 1);
       if (t === 'all') {
         const head = document.createElement('div'); head.className = 'bot-head';
-        head.textContent = `🤖 Robots en jeu : ${bots.filter(b => b.status === 'pending').length} / ${bots.length}`; $('feed').append(head);
+        head.textContent = `⏳ Total des joueurs : ${bots.filter(b => b.status === 'pending').length} / ${bots.length}`; $('feed').append(head);
         [...bots].sort((a, b) => b.stake - a.stake).slice(0, 30).forEach(b => row([b.name, fmt(b.stake), b.multiplier ? b.multiplier.toFixed(2) + 'x' : status[b.status], gain(b) ? fmt(gain(b)) : '—'], gain(b) ? 'win' : ''));
       }
     }
