@@ -19,6 +19,19 @@ function crowdNow(id,m,joined=1){const r=W.g[id]?.cur;if(!r)return null;r.crowd|
  for(let i=0;i<n;i++){const p=r.crowd[i];players++;staked+=p.stake;if(p.target<=m){out++;won+=Math.floor(p.stake*p.target);paid.push(p)}}
  for(const b of r.bets){players++;staked+=b.stake;if(b.status==='won'){out++;won+=b.payout}}
  return{round:id+r.round_no,players,remaining:players-out,staked,won,paid}}
+// Mode réel : robots d'affichage, toujours marqués « BOT ». Ils ne misent aucun argent et n'entrent
+// ni dans les compteurs des joueurs réels, ni dans les gains, ni dans le Top 10.
+// Tirage fixé par le jeu et le numéro du tour : tout le monde voit les mêmes.
+const botCache={};
+function botRound(id,no){const key=id+no;if(botCache[id]?.key!==key){
+  const g=[...id].reduce((n,c)=>n*31+c.charCodeAt(0),7)%99991,u=rnd(no*7919+g);u();u();
+  botCache[id]={key,list:Array.from({length:40+Math.floor(u()*160)},(_,i)=>{const v=u(),w=u();
+    return{name:'Bot '+String(1+(g+i*37)%999).padStart(3,'0'),stake:stakeOf(u()*.95,u()),target:Math.floor(100*(v<.35?1.1+1.4*w:v<.85?2+3*w*w:5+20*w*w*w))/100,at:u()}})};}
+ return botCache[id].list}
+// m : coefficient actuel ; joined : part des robots déjà inscrits pendant les mises.
+function botBets(id,no,phase,m,joined=1){return botRound(id,no).filter(b=>b.at<=joined).map(b=>{
+  const won=phase!=='betting'&&b.target<=m;
+  return{name:b.name,stake:b.stake,status:won?'won':phase==='crashed'?'lost':'pending',multiplier:won?b.target:null}})}
 // Simulation : au-delà de 90 % des mises redistribuées, plus aucun participant simulé n'encaisse.
 function budget(list){const max=Math.min(5e7,.9*list.reduce((n,p)=>n+p.stake,0));let paid=0;
  [...list].sort((a,b)=>a.target-b.target).forEach(p=>{const g=Math.floor(p.stake*p.target);if(paid+g<=max)paid+=g;else p.target=Infinity});return list}

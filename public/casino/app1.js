@@ -142,8 +142,19 @@ async function extra() {
     const row = (cells, cls) => { const d = document.createElement('div'); d.className = 'row ' + cls; cells.forEach(c => line(d, c, 'span')); $('feed').append(d); };
     row([t === 'mine' ? 'Tour' : 'ID', 'Mise', 'X', 'Gain'], 'head');
     rows.forEach(b => row([b.player ? mask(b.player) : `n° ${b.round_no}`, fmt(b.stake), b.multiplier ? Number(b.multiplier).toFixed(2) + 'x' : status[b.status] || '—', gain(b) ? fmt(gain(b)) : '—'], gain(b) ? 'win' : ''));
-    if (!rows.length) line($('feed'), md === 'real' && t === 'all' ? 'Aucune mise sur ce tour. Soyez le premier.' : 'Aucune mise pour le moment.');
+    let bots = [];
+    if (md === 'real' && t === 'all' && state) {
+      const ph = state.phase, m = ph === 'crashed' ? Number(state.crash_point) : ph === 'betting' ? 1 : live();
+      const left = (Date.parse(state.starts_at) - Date.now() - offset) / 1000;
+      bots = botBets(g, state.round_no, ph, m, ph === 'betting' ? Math.max(.2, Math.min(1, 1 - left / 5)) : 1);
+      [...bots].sort((a, b) => b.stake - a.stake).slice(0, 20).forEach(b => {
+        row([b.name, fmt(b.stake), b.multiplier ? b.multiplier.toFixed(2) + 'x' : status[b.status], gain(b) ? fmt(gain(b)) : '—'], gain(b) ? 'win' : '');
+        const tag = document.createElement('i'); tag.textContent = 'BOT'; tag.className = 'bot-tag'; $('feed').lastChild.firstChild.prepend(tag);
+      });
+    }
+    if (!rows.length && !bots.length) line($('feed'), md === 'real' && t === 'all' ? 'Aucune mise sur ce tour. Soyez le premier.' : 'Aucune mise pour le moment.');
     $('total').textContent = `${t === 'all' ? `Top 20 des mises sur ${x.totals?.players ?? rows.length}${x.totals?.simulated ? ' (simulation)' : ''}` : `${rows.length} mise(s)`} · gains affichés : ${fmt(rows.reduce((n, b) => n + gain(b), 0))} MGA`;
+    if (bots.length) $('total').textContent = `${x.totals?.players ?? rows.length} joueur(s) réel(s) · ${bots.length} BOT (robots, pas des personnes)`;
     await renderChat(g, md, x.chat);
   } catch (e) { say(e.message); }
   clearTimeout(extraTimer); extraTimer = setTimeout(extra, 1000);
