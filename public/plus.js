@@ -60,10 +60,10 @@ async function poll(){if(!session||document.hidden)return;const r=await sb.rpc('
  const fresh=r.data>unread;unread=window.mbUnread=Number(r.data);badge();
  if(!fresh)return;const n=$('#adn');n.innerHTML=`<i>💬</i><span><b>${unread} message(s) non lu(s)</b><small>Service client</small></span><em>Voir ›</em>`;n.hidden=false;
  try{if(Notification.permission==='granted')new Notification('Service client : nouveau message')}catch{}}
-setInterval(poll,10000);setTimeout(poll,2500);
+setInterval(poll,60000);window.mbRT?.(['mb_support'],poll);setTimeout(poll,2500);
 // Jeux rapides de l'accueil : cadenas sur les jeux fermés.
 const KEYS={AviaD:'aviad',JetAv:'jetav',Plinko:'plinko',Rocketa:'rocketa',Roulette:'roulette',Grattage:'scratch',Mines:'mines',Keno:'keno'};
 const mark=()=>document.querySelectorAll('.hs button').forEach(b=>{const k=KEYS[b.lastChild.textContent];if(off[k]===false){b.dataset.off=1;b.dataset.a='closed'}});
-const status=async()=>{const r=await sb.rpc('mb_games_status');if(!r.error){off=r.data;mark()}};status();setInterval(status,30000);
+const status=async()=>{const r=await sb.rpc('mb_games_status');if(!r.error){off=r.data;mark()}};status();setInterval(status,120000);window.mbRT?.(['mb_crash_games'],status);
 new MutationObserver(mark).observe($('#app'),{childList:true});
 document.addEventListener('click',e=>{if(e.target.closest('[data-a="closed"]'))popup('<div class="center"><h2>🔒 Jeu momentanément fermé</h2><p>Il reviendra bientôt.</p></div>')});

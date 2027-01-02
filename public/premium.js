@@ -218,6 +218,7 @@ render = async () => {
 };
 const refresh = async () => { const before = dataState; await loadState(); if (before !== dataState && ['home', 'live'].includes(tab) && !dlg.open) render(); if (tab === 'live' && session) drawPlayer(); };
 setInterval(refresh, 60000);
+window.mbRT?.(['mb_matches'], refresh);
 Promise.all([loadState(), get('/api/version').then(v => version = v).catch(() => { })]).then(() => { if (['home', 'account', 'live'].includes(tab) && !dlg.open) render(); });
 
 const look = document.createElement('style');
