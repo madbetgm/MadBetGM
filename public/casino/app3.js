@@ -25,8 +25,8 @@ function crowdNow(id,m,joined=1){const r=W.g[id]?.cur;if(!r)return null;r.crowd|
 const botCache={};
 function botRound(id,no){const key=id+no;if(botCache[id]?.key!==key){
   const g=[...id].reduce((n,c)=>n*31+c.charCodeAt(0),7)%99991,u=rnd(no*7919+g);u();u();
-  botCache[id]={key,list:Array.from({length:40+Math.floor(u()*160)},(_,i)=>{const v=u(),w=u();
-    return{name:'Bot '+String(1+(g+i*37)%999).padStart(3,'0'),stake:stakeOf(u()*.95,u()),target:Math.floor(100*(v<.35?1.1+1.4*w:v<.85?2+3*w*w:5+20*w*w*w))/100,at:u()}})};}
+  botCache[id]={key,list:Array.from({length:1000+Math.floor(u()*4001)},(_,i)=>{const v=u(),w=u();
+    return{name:'2*****'+(g+i*7+no)%10,stake:stakeOf(u()*.95,u()),target:Math.floor(100*(v<.35?1.1+1.4*w:v<.85?2+3*w*w:5+20*w*w*w))/100,at:u()}})};}
  return botCache[id].list}
 // m : coefficient actuel ; joined : part des robots déjà inscrits pendant les mises.
 function botBets(id,no,phase,m,joined=1){return botRound(id,no).filter(b=>b.at<=joined).map(b=>{
