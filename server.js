@@ -138,3 +138,19 @@ if (SERVICE && oddsApi.enabled) {
   const run = () => syncFoot().catch(e => { status.error ||= e.message; console.error('[sync]', e.message); });
   run(); setInterval(run, Math.max(600, Number(process.env.FOOT_SYNC) || 900) * 1000);
 } else console.warn('[sync] désactivé : SUPABASE_SERVICE_ROLE_KEY ou ODDS_API_KEY manquante');
+
+// Moteur des tours crash : le serveur les fait avancer, la base signale les téléphones.
+if (SERVICE) {
+  let down = false;
+  const tick = async () => {
+    let wait = 3000;
+    try {
+      const r = await fetch(SB + '/rest/v1/rpc/mb_crash_tick', { method: 'POST', signal: AbortSignal.timeout(5000),
+        headers: { apikey: SERVICE, Authorization: 'Bearer ' + SERVICE, 'Content-Type': 'application/json' }, body: '{}' });
+      if (!r.ok) throw new Error(r.status + ' ' + await r.text());
+      wait = Number(await r.json()) || 500; down = false;
+    } catch (e) { if (!down) console.warn('[tick]', e.message); down = true; }
+    setTimeout(tick, wait);
+  };
+  tick();
+}
