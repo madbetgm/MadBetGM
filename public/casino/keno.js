@@ -218,7 +218,7 @@ q('#kl').onclick = () => { if (!prev) return void (q('#kr').textContent = 'Aucun
 q('#ksk').onclick = () => { skip = true; };
 for (let n = 1; n <= 10; n++) { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-label', n + ' numéros au hasard'); b.onclick = () => { sel.clear(); shuffle().slice(0, n).forEach(x => sel.add(x)); paint(); }; q('#kq').append(b); }
 setInterval(tick, 500);
-window.mbRT?.(['mb_keno_bets', 'mb_keno_rounds'], () => { if (d.open && !demo) load(); });
+window.mbRT?.(['mb_keno_bets', 'mb_keno_rounds', 'cash_wallets'], () => { if (d.open && !demo) load(); });
 window.openKeno = () => { d.showModal(); tray(); paint(); setMode(demo || (typeof mode !== 'undefined' && mode === 'demo')); tick(); };
 const grid = [...document.querySelectorAll('#lobby .cards')].pop();
 if (grid) { const b = document.createElement('button'); b.className = 'card'; b.innerHTML = LOGO + '<b>Keno</b><small>Un tirage chaque minute</small>'; b.onclick = openKeno; grid.append(b); }

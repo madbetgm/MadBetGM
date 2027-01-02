@@ -8,4 +8,4 @@ const d=document.createElement('dialog');d.id='locked';d.innerHTML='<h2>🔒 Jeu
 const run=async()=>{try{const r=await fetch('https://oxjmimvtnqzwzzgxfgbu.supabase.co/rest/v1/rpc/mb_games_status',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:'{}'});if(!r.ok)return;const on=await r.json();
  document.querySelectorAll('#lobby .card').forEach(c=>{const k=c.dataset.k||names[c.querySelector('b').textContent];c.toggleAttribute('data-off',on[k]===false)})}catch{}};
 addEventListener('click',e=>{if(e.target.closest?.('#lobby .card[data-off]')){e.stopPropagation();e.preventDefault();d.showModal()}},true);
-run();setInterval(run,30000)})();
+run();setInterval(run,120000);window.mbRT?.(['mb_crash_games','mb_instant_games'],run)})();

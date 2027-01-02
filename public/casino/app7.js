@@ -110,3 +110,5 @@ mbRT(['mb_crash_bets', 'mb_crash_rounds'], () => { if (document.body.dataset.vie
 window.showLobby = () => view('lobby');
 window.inLobby = () => document.body.dataset.view === 'lobby';
 })();
+
+mbRT(['cash_wallets'], () => { if (document.body.dataset.view === 'lobby' && mode === 'real') balance(); });

@@ -156,7 +156,7 @@ async function extra() {
   clearTimeout(extraTimer); extraTimer = setTimeout(extra, 5000);
 }
 const inGame = () => document.body.dataset.view !== 'lobby' && mode === 'real';
-mbRT(['mb_crash_bets', 'mb_crash_rounds'], () => { if (inGame()) { poll(); extra(); } });
+mbRT(['mb_crash_bets', 'mb_crash_rounds', 'cash_wallets'], () => { if (inGame()) { poll(); extra(); } });
 mbRT(['mb_crash_chat', 'mb_chat_reactions'], () => { if (inGame()) extra(); });
 [...$('tabs').children].forEach(b => b.onclick = () => {
   tab = b.dataset.t; [...$('tabs').children].forEach(x => x.classList.toggle('on', x === b)); $('feed').replaceChildren(); extra();
